@@ -1,6 +1,6 @@
 # Checklist: worker lifecycle and the label pipeline
 
-- [ ] New metadata flows as a label (provider → `DiscoveredWorker` labels → `create_worker.rs` → `ModelCard`), not a parallel `_override` field on `WorkerSpec`.
+- [ ] New discovered metadata is a typed field of `DiscoveredWorker` that `fingerprint()` names, hashed or set aside (`crates/service_discovery/src/provider.rs`), and `build_worker_spec` writes it onto the `WorkerSpec`. It does not ride in `compat_labels`, which move no fingerprint.
 - [ ] Model-id resolution chain not bypassed; no `ModelCard` mutation after `build_model_card`.
 - [ ] A discovery change works for every provider sharing the reconciler (`kubernetes.rs`, `consul.rs`, `file.rs`, `slurm.rs`) or is scoped to one on purpose; `crates/service_discovery/src/reconciler.rs` stays provider-neutral.
 - [ ] A new provider follows the whole shape (its Cargo feature, `DiscoveryKind`, `RuntimeDiscoveryConfig::from_config`, config variant + validation, recorded fixtures under `crates/service_discovery/tests/unit/testdata/`, launcher mapping, parity and startup tests, an e2e package, the `e2e-discovery.yml` job).
