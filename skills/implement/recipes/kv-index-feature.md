@@ -7,8 +7,8 @@ watch:
   - crates/radix_tree/src/
   - model_gateway/src/policies/cache_aware.rs
   - model_gateway/src/policies/cost/
-  - model_gateway/src/worker/kv_event_monitor.rs
-  - model_gateway/src/worker/kv_index_backend.rs
+  - model_gateway/src/policies/kv_index/
+  - crates/worker/src/kv_events/
 exemplars:
   - fad0f553   # feat: chain index + KV-event relay
   - f237e228   # feat: crates/radix_tree
@@ -17,7 +17,7 @@ exemplars:
 
 # Add a KV-cache index feature
 
-Cache-aware routing tracks which worker holds which prompt prefix. `crates/kv_index` (package `kv-index`) holds two families: the radix trees `StringTree` (alias of `string_tree::Tree`) and `TokenTree`, fed by the router's own inserts on each decision (`cache_index = tree`), and the event-driven `ChainIndex` (`chain_index.rs`, sharded as `ShardedChainIndex`, per-worker `ChainBlockMap`), fed by the engines' KV events through `model_gateway/src/worker/kv_event_monitor.rs` and `worker/kv_index_backend.rs`. `crates/radix_tree` (package `smg-radix-tree`) is the generic prefix core with its differential referee (`tests/differential.rs`); `ReferenceIndexer` (`kv_index/src/reference.rs`) is the model `ChainIndex` must equal.
+Cache-aware routing tracks which worker holds which prompt prefix. `crates/kv_index` (package `kv-index`) holds two families: the radix trees `StringTree` (alias of `string_tree::Tree`) and `TokenTree`, fed by the router's own inserts on each decision (`cache_index = tree`), and the event-driven `ChainIndex` (`chain_index.rs`, sharded as `ShardedChainIndex`, per-worker `ChainBlockMap`), fed by the engines' KV events: the worker crate's collector (`crates/worker/src/kv_events/collector.rs`) hands them to the gateway's `model_gateway/src/policies/kv_index/event_monitor.rs` and `index_backend.rs`. `crates/radix_tree` (package `smg-radix-tree`) is the generic prefix core with its differential referee (`tests/differential.rs`); `ReferenceIndexer` (`kv_index/src/reference.rs`) is the model `ChainIndex` must equal.
 
 Not this recipe: a routing policy (@routing-policy.md); the gRPC `subscribe_kv_events` RPC itself (@grpc-backend.md).
 
@@ -34,7 +34,7 @@ Not this recipe: a routing policy (@routing-policy.md); the gRPC `subscribe_kv_e
 
 ### A1. Tree feature
 
-File: `crates/kv_index/src/string_tree.rs`, `token_tree.rs`, shared pieces in `common.rs` — Do: implement for both key types where applicable; token-tree code reads the runtime `page_size` (`TokenTree::with_config(page_size, policy)`), never the `PAGE_SIZE` const (`CacheAwarePolicy::new_token_tree` sizes trees to the backend KV page, `--block-size`). Match results carry `tenant` and `matched_tenants` (capped at `common.rs:MATCHED_TENANTS_CAP`); the hot path is the fused `match_and_insert` / `match_and_insert_with` (one descent), called from `select_worker_with_tokens` / `select_worker_with_text` in `cache_aware.rs`.
+File: `crates/kv_index/src/string_tree.rs`, `token_tree.rs`, shared pieces in `common.rs` — Do: implement for both key types where applicable; token-tree code reads the runtime `page_size` (`TokenTree::with_config(page_size, policy)`), never the `PAGE_SIZE` const (`ModelTrees::new(page_size)` in `crates/kv_index/src/model_trees.rs` sizes each model's token tree to the backend KV page, `--block-size`). Match results carry `tenant` and `matched_tenants` (capped at `common.rs:MATCHED_TENANTS_CAP`); the hot path is the fused `match_and_insert` / `match_and_insert_with` (one descent), called from `select_worker_with_tokens` / `select_worker_with_text` in `cache_aware.rs`.
 Verify: `cargo test -p kv-index && cargo test -p smg cache_aware`
 Trap: a match path that leaves `matched_tenants` empty disables cache hits without an error.
 
@@ -57,8 +57,8 @@ Trap: `intern_worker` returns `Result<WorkerId, WorkerIdExhausted>` and runs ins
 
 ### B2. Producers and the gateway owner
 
-File: `model_gateway/src/worker/kv_index_backend.rs` (wraps `ShardedChainIndex`), `worker/kv_event_monitor.rs` (drives it from each worker's event stream; `Metrics::set_kv_index_chain_stats`) — Do: wire new state there; on the producer side the Rust servicer (`crates/engine_servicer/src/kv_wire.rs`, `kv_state.rs`, `kv_history.rs`, `engine_hash.rs`), the proto (`crates/grpc_client/proto/common.proto`) and the mock producer (`crates/mock_worker/src/kv_zmq.rs`) carry the same event shape.
-Verify: `cargo test -p smg kv_event && cargo test -p engine-servicer`
+File: `model_gateway/src/policies/kv_index/index_backend.rs` (wraps `ShardedChainIndex`), `model_gateway/src/policies/kv_index/event_monitor.rs` (the sink of the events the collector in `crates/worker/src/kv_events/` reads from each worker's stream; `Metrics::set_kv_index_chain_stats`) — Do: wire new state there; on the producer side the Rust servicer (`crates/engine_servicer/src/kv_wire.rs`, `kv_state.rs`, `kv_history.rs`, `engine_hash.rs`), the proto (`crates/worker/proto/common.proto`) and the mock producer (`crates/mock_worker/src/kv_zmq.rs`) carry the same event shape.
+Verify: `cargo test -p smg kv_index && cargo test -p smg-worker --features runtime kv_events && cargo test -p engine-servicer`
 Trap: an event the mock never emits is untested in every CPU lane.
 
 ### C. Measure
@@ -74,5 +74,5 @@ Run `smg:contribute`.
 
 - All state is `Send + Sync`; the trees use `DashMap` and `parking_lot::RwLock`, the chain index is lock-free for readers.
 - Token ids win over text: `GenerationRequest::routing_tokens()` (`crates/protocols/src/common.rs`) and the `x-smg-routing-tokens` hint (`header_utils::parse_routing_tokens_hint`) feed `SelectWorkerInfo { tokens, .. }`; text is materialized only without tokens.
-- The old `--kv-index`, `--kv-indexer-ttl-secs`, `--kv-indexer-max-entries` flags belong to the removed positional indexer; `main.rs` pins how the CLI treats them now.
+- The old `--kv-index`, `--kv-indexer-ttl-secs`, `--kv-indexer-max-entries` flags belong to the removed positional indexer; `removed_kv_index_flags_are_refused_at_parse_time` in `model_gateway/src/cli/mod.rs` pins how the CLI treats them now.
 - Test concurrent access from several routing tasks, not one.
