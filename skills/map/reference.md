@@ -9,14 +9,15 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 |---|---|---|
 | Config and CLI | `model_gateway/src/config/`, `model_gateway/src/main.rs`, `model_gateway/src/cli/` | `CliArgs`, `RouterConfig`, `RouterConfigBuilder`, `ConfigValidator`, `PolicyConfig`, `RoutingMode`, `DiscoveryConfig` |
 | Protocol types | `crates/protocols/` | `ChatCompletionRequest`, `CreateMessageRequest`, `WorkerSpec`, `ModelCard`, `ConnectionMode`, `ProviderType` |
-| App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `AppContext`, `AppState`, `ServerConfig` |
+| App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/lib.rs`, `model_gateway/src/version.rs` | `AppContext`, `AppState`, `ServerConfig` |
 | Routing policies | `model_gateway/src/policies/` | `LoadBalancingPolicy`, `PolicyFactory`, `PolicyRegistry`, `SelectWorkerInfo` |
 | Grand Central (policy engine) | `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs` | `PolicySpec`, `StageRegistry`, `RoutingSettings`, `PlaceRequest` |
 | Routers and dispatch | `model_gateway/src/routers/` | `RouterTrait`, `RouterFactory`, `RequestPipeline`, `BackendClient`, `RequestLease` |
 | Non-routing endpoints | `model_gateway/src/endpoints/` |  |
+| Control plane documents and worker service | `model_gateway/src/admin/` | `AdminDocument`, `Applied`, `AdminJson`, `WorkerService` |
 | Admission | `model_gateway/src/middleware/scheduler/`, `model_gateway/src/middleware/concurrency.rs`, `model_gateway/src/middleware/token_bucket.rs` | `PriorityScheduler`, `SchedulerPermit`, `AdmissionMode`, `ConcurrencyLimitLayer`, `TokenBucket` |
 | Per-tenant rate limiting | `model_gateway/src/rate_limit/`, `model_gateway/src/routers/grpc/common/stages/rate_limit.rs` | `RateLimitManager`, `RateLimitYaml`, `CompiledPolicySet`, `ReserveRequest` |
-| Tenancy and serving auth | `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs` | `TenantIdentity`, `TenantKey`, `RouteRequestMeta`, `DataPlaneCaller` |
+| Tenancy and serving auth | `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs`, `model_gateway/src/secrets.rs` | `TenantIdentity`, `TenantKey`, `RouteRequestMeta`, `DataPlaneCaller` |
 | Control-plane auth | `crates/auth/` | `JwtConfig`, `Principal`, `Role` |
 | Service discovery | `crates/service_discovery/`, `model_gateway/src/discovery_host.rs` | `DiscoveredWorker`, `DesiredState`, `PodInfo`, `RuntimeDiscoveryConfig` |
 | Workers and registration | `crates/worker/`, `model_gateway/src/workflow/` | `WorkerManager`, `WorkerRegistry`, `LoadSnapshot`, `WorkerConnected`, `Job` |
@@ -35,11 +36,12 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 | WASM plugins | `crates/wasm/`, `examples/wasm/`, `model_gateway/src/wasm/`, `model_gateway/src/middleware/wasm.rs` | `WasmModule`, `MiddlewareAttachPoint` |
 | Mesh HA | `crates/mesh/`, `model_gateway/src/mesh/` | `MeshKV`, `CrdtNamespace`, `ClusterState` |
 | Observability | `model_gateway/src/observability/`, `model_gateway/src/middleware/metrics.rs`, `model_gateway/src/middleware/logging.rs` | `Metrics` |
-| RL control plane | `crates/rl/` |  |
+| RL control plane | `crates/rl/`, `model_gateway/src/rl_adapter.rs` |  |
 | Bindings | `bindings/` | `Router`, `RouterArgs` |
 | Generated clients | `clients/` |  |
 | E2E harness and CI | `e2e_test/`, `scripts/`, `.github/workflows/` |  |
 | Mock workers and test harness | `crates/mock_worker/`, `model_gateway/test_harness/` |  |
+| Gateway perf bed | `crates/gateway_perf/` |  |
 | Helm chart | `deploy/` |  |
 <!-- /render -->
 
@@ -49,8 +51,9 @@ Read the code with the live map, follow the general pattern (implement → test 
 
 <!-- render:no-recipe-areas -->
 - **Workflow engine** (`crates/workflow/`): the wfaas step engine the registration DAG runs on
-- **RL control plane** (`crates/rl/`): worker discovery, engine-route passthrough and fan-out; inert unless --enable-rl
+- **RL control plane** (`crates/rl/`, `model_gateway/src/rl_adapter.rs`): worker discovery, engine-route passthrough and fan-out; inert unless --enable-rl; its glue to the gateway's registry is rl_adapter.rs
 - **Mock workers and test harness** (`crates/mock_worker/`, `model_gateway/test_harness/`): mock HTTP/gRPC/ZMQ workers and the in-process app builders every wire feature needs an arm in
+- **Gateway perf bed** (`crates/gateway_perf/`): the gateway's cost per request, base against head, on the CPU mock bed: the gateway-perf driver behind the make perf-* targets, which applies the verdict rule of scripts/bench_gate.py
 <!-- /render -->
 
 ## CI lanes
@@ -88,7 +91,14 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `benchmark-grand-central-engine` | benchmark-grand-central-engine.yml: the engine's benches against the base branch, on crates/grand_central/src changes; fails on a gated regression |
 | `benchmark-policy-store` | benchmark-policy-store.yml: the store's view bench, gated the same way |
 | `benchmark-policy-store-journal` | benchmark-policy-store-journal.yml: the store's journal bench, gated the same way |
+| `benchmark-policy-selection` | benchmark-policy-selection.yml: the policy selection bench against the base branch, on model_gateway/src/policies changes; fails on a gated regression |
+| `benchmark-manual-policy` | benchmark-manual-policy.yml: the manual policy's bench against the base branch, on model_gateway/src/policies changes; fails on a gated regression |
+| `benchmark-request-processing` | benchmark-request-processing.yml: the request path's bench against the base branch, on model_gateway/src/routers changes; fails on a gated regression |
+| `benchmark-stream-state-machines` | benchmark-stream-state-machines.yml: the streaming state machines' bench against the base branch, on the gRPC router and the crates it reads with; fails on a gated regression |
+| `benchmark-symphony` | benchmark-symphony.yml: the parser's benches against the base branch, on crates/symphony changes; fails on a gated regression |
+| `benchmark-gateway-perf` | benchmark-gateway-perf.yml: the gateway's cost per request against the base branch, on the CPU mock bed of crates/gateway_perf; advisory, it never fails on a verdict |
 | `pr-grand-central-image` | pr-grand-central-image.yml: the controller image builds and starts, and the chart's controller cases run on its binary |
+| `pr-helm` | pr-helm.yml: helm lint and the chart's alert rule tests, on deploy/helm/smg changes |
 | `symphony-fuzz` | symphony-fuzz.yml |
 | `benchmark-tokenizer` | benchmark-tokenizer.yml |
 | `ci-tooling-tests` | ci-tooling-tests.yml: scripts/tests |

@@ -103,5 +103,6 @@ Run `smg:contribute`.
 
 - Every answer a router writes itself is the JSON error object under a code: `error::not_implemented`, `error::model_not_found`, `error::bad_request` (`crates/external_router/src/error.rs`), never a bare status tuple.
 - The handler moves the body into the trait method; read `model` before the move, and the method owns the body from there.
+- A control-plane management endpoint reads its body, query and path through `AdminJson`, `AdminQuery` and `AdminPath` (`model_gateway/src/admin/`). They refuse in the control plane's own error envelope, `{"error": ..., "code": ...}`, where the framework would answer a plain-text 422.
 - `streamable_route` (`routers/http/router.rs`) lists the typed routes whose bodies may bypass `ValidatedJson` and stream to the worker; a new route is buffered until you add it, which is the safe default.
 - Vendor profiles (`crates/protocols/src/profile/`) are applied by `ChatCompletionRequest::normalize`; a new request type gets none unless its `Normalizable` impl calls them.

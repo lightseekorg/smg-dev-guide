@@ -27,19 +27,20 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 |---|---|---|
 | `model_gateway/src/config/`, `model_gateway/src/main.rs`, `model_gateway/src/cli/` | `checklists/config.md` | `rust-lint`, `rust-tests`, `build-wheel`, `python-unit-tests` |
 | `crates/protocols/` | `checklists/layering.md`, `checklists/config.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check`, `build-wheel` |
-| `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
-| `model_gateway/src/policies/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmarks` |
+| `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/lib.rs`, `model_gateway/src/version.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
+| `model_gateway/src/policies/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmarks`, `benchmark-policy-selection`, `benchmark-manual-policy` |
 | `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs` | `checklists/grand-central.md` | `rust-lint`, `rust-tests`, `benchmark-grand-central-engine`, `benchmark-policy-store`, `benchmark-policy-store-journal`, `pr-grand-central-image` |
-| `model_gateway/src/routers/` | `checklists/routing.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-zmq` |
+| `model_gateway/src/routers/` | `checklists/routing.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-zmq`, `benchmark-request-processing`, `benchmark-stream-state-machines`, `benchmark-gateway-perf` |
 | `model_gateway/src/endpoints/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
+| `model_gateway/src/admin/` | `checklists/layering.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/middleware/scheduler/`, `model_gateway/src/middleware/concurrency.rs`, `model_gateway/src/middleware/token_bucket.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/rate_limit/`, `model_gateway/src/routers/grpc/common/stages/rate_limit.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
-| `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
+| `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs`, `model_gateway/src/secrets.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `crates/auth/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `crates/service_discovery/`, `model_gateway/src/discovery_host.rs` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `e2e-discovery` |
 | `crates/worker/`, `model_gateway/src/workflow/` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
 | `crates/workflow/` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
-| `crates/symphony/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `symphony-fuzz` |
+| `crates/symphony/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `symphony-fuzz`, `benchmark-symphony` |
 | `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `checklists/parsers.md` | `rust-lint`, `rust-tests` |
 | `crates/tokenizer/`, `model_gateway/src/workflow/tokenizer_registration.rs`, `model_gateway/src/endpoints/tokenize/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `benchmark-tokenizer` |
 | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/policies/kv_index/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmark-radix-tree`, `radix-tree-fuzz` |
@@ -53,12 +54,13 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 | `crates/wasm/`, `examples/wasm/`, `model_gateway/src/wasm/`, `model_gateway/src/middleware/wasm.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `crates/mesh/`, `model_gateway/src/mesh/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/observability/`, `model_gateway/src/middleware/metrics.rs`, `model_gateway/src/middleware/logging.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
-| `crates/rl/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
+| `crates/rl/`, `model_gateway/src/rl_adapter.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `bindings/` | `checklists/config.md` | `build-wheel`, `python-unit-tests`, `python-lint`, `go-unit-tests`, `go-bindings-e2e` |
 | `clients/` | sections 7–9 only | `rust-lint` |
 | `e2e_test/`, `scripts/`, `.github/workflows/` | `checklists/testing.md` | `python-lint`, `ci-tooling-tests`, `e2e-cpu-mock` |
 | `crates/mock_worker/`, `model_gateway/test_harness/` | `checklists/testing.md` | `rust-lint`, `rust-tests`, `e2e-cpu-mock` |
-| `deploy/` | `checklists/config.md` | `build-wheel` |
+| `crates/gateway_perf/` | `checklists/testing.md` | `rust-lint`, `rust-tests`, `benchmark-gateway-perf` |
+| `deploy/` | `checklists/config.md` | `build-wheel`, `pr-helm` |
 <!-- /render -->
 
 Files under none of these paths get sections 7–9 only. A PR touching three or more areas, or adding new types, also gets the architecture questions below.
