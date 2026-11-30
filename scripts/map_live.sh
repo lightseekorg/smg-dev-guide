@@ -50,13 +50,20 @@ echo "- top-level files: $(cd "$root/model_gateway/src" && ls *.rs 2>/dev/null |
 echo "- routers/: $(ls "$root/model_gateway/src/routers" 2>/dev/null | tr '\n' ' ')"
 echo "- endpoints/: $(ls "$root/model_gateway/src/endpoints" 2>/dev/null | tr '\n' ' ')"
 echo "- middleware/: $(ls "$root/model_gateway/src/middleware" 2>/dev/null | tr '\n' ' ')"
-[ -d "$root/crates/service_discovery/src" ] && echo "- service discovery (crates/service_discovery/src/, the gateway hosts it in discovery_host.rs): $(ls "$root/crates/service_discovery/src" 2>/dev/null | tr '\n' ' ')"
+# Discovery is a crate of its own; a checkout older than that move keeps it in the gateway's tree.
+if [ -d "$root/crates/service_discovery/src" ]; then
+  echo "- service discovery (crates/service_discovery/src/, the gateway hosts it in discovery_host.rs): $(ls "$root/crates/service_discovery/src" 2>/dev/null | tr '\n' ' ')"
+elif [ -d "$root/model_gateway/src/service_discovery" ]; then
+  echo "- service_discovery/: $(ls "$root/model_gateway/src/service_discovery" 2>/dev/null | tr '\n' ' ')"
+fi
 echo
 echo "### Routing policies (model_gateway/src/policies)"
 echo
 # A policy's file holds the trait's impl; the folder also holds helpers and recorded rows.
 pols="$(cd "$root/model_gateway/src/policies" 2>/dev/null && grep -lE '^impl LoadBalancingPolicy for ' *.rs 2>/dev/null | sed 's/\.rs$//' | grep -vE '^(mod|factory|registry|utils|test_support)$' | tr '\n' ' ')"
 echo "- ${pols:-?}"
+ranks="$(cd "$root/model_gateway/src/policies" 2>/dev/null && grep -lE '^impl DPRankLoadPolicy for ' *.rs 2>/dev/null | sed 's/\.rs$//' | tr '\n' ' ')"
+[ -n "$ranks" ] && echo "- DP rank policies (the rank of a data-parallel engine that takes a request): $ranks"
 echo "- policy sub-modules: $(cd "$root/model_gateway/src/policies" 2>/dev/null && ls -d */ 2>/dev/null | tr -d '/' | tr '\n' ' ')"
 [ -d "$root/crates/grand_central/src/policies" ] && echo "- Grand Central presets (crates/grand_central/src/policies, placing under \`--grand-central on\`): $(cd "$root/crates/grand_central/src/policies" && ls *.rs | sed 's/\.rs$//' | grep -vE '^mod$' | tr '\n' ' ')"
 echo

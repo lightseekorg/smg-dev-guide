@@ -6,9 +6,9 @@
   "verified_by": "resync at level anchors: every broken anchor re-pointed against the files of the commit, no recipe re-walked against a new exemplar; the craft references re-read where a file moved",
   "anchors": {
     "note": "from scripts/check_anchors.py --format json at the verified commit",
-    "checked": 6021,
+    "checked": 6022,
     "by_kind": {
-      "path": 2265,
+      "path": 2266,
       "literal": 332,
       "flag": 187,
       "symbol": 3089,
