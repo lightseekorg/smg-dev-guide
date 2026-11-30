@@ -22,4 +22,4 @@
 | The schema edited by hand | It drifts from the types, and the schema test fails | A schema diff with no change of a spec type or of a doc comment |
 | A fragment of a spec fenced as `yaml` | The pages test reads it as a whole spec and fails | A `yaml` block with no `apiVersion` |
 | A test file under `tests/unit` that nothing names | Its cases run nowhere | A new file with no pointer and no `mod` line |
-| `..` in the gateway's map of routing settings | A new setting has no place in the spec, and nothing fails | `..` in a pattern of `policy_document.rs` |
+| `..` in the gateway's map of routing settings | A new setting has no place in the spec, and nothing fails | `..` where `policy_document.rs` takes a policy, a mode or the sticky override apart |
