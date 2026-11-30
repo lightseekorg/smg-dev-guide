@@ -31,7 +31,7 @@ Not this recipe:
 | Package | `crates/grand_central` holds the folder, `model_gateway` is in mid-move, `crates/tokenizer` holds none | step 1 |
 | Source file | `crates/grand_central/src/stages/pickers.rs` | steps 2, 3 |
 | Test file | `crates/grand_central/tests/unit/stages/pickers/tests.rs` | steps 2, 3 |
-| Case | a name that says what holds, such as `the_pick_orders_targets_best_first_and_names_the_survivors` | step 2 |
+| Case | a name that says what holds, such as `a_temperature_of_zero_picks_as_the_best_picker_does` | step 2 |
 
 ## Steps
 
@@ -45,7 +45,7 @@ Verify: `ls model_gateway/tests/unit/MOVING.md` → the gateway is in mid-move w
 
 File: the file that the source file's pointer names — Do: read the source file's pointer, most often its last three lines: `#[cfg(test)]`, `#[path = "..."]` and `mod tests;`. Add the case to the file the path names. A path that ends in `tests/mod.rs` names a folder with one file a topic. There the case goes into its topic's file, and a new topic is a new file with its `mod` line in `tests/mod.rs`.
 
-Verify: `cargo test -p smg-grand-central --lib the_pick_orders_targets_best_first_and_names_the_survivors` → the case runs and passes.
+Verify: `cargo test -p smg-grand-central --lib a_temperature_of_zero_picks_as_the_best_picker_does` → the case runs and passes.
 
 Trap: a file under `tests/unit` that no pointer and no `mod` line names is compiled by nobody. Its cases run nowhere, and the test run stays green. The hook faults it.
 
@@ -59,7 +59,7 @@ Trap: the hook faults a test module inside an inline module. Make the inline mod
 
 ### 4. In a package in mid-move
 
-File: `model_gateway/tests/unit/MOVING.md` — Do: this file marks the gateway as in mid-move. A file whose tests have moved follows steps 2 and 3. A file whose tests have not moved yet may still hold them under `src`, and a new case for it goes where its tests stand today. A move is `git mv` plus the `mod` and `use` lines, never a test body change (`CONTRIBUTING.md`).
+File: `model_gateway/tests/unit/MOVING.md` — Do: this file marks the gateway as in mid-move. A file whose tests have moved follows steps 2 and 3. A file whose tests have not moved yet may still hold them under `src`, and a new case for it goes where its tests stand today.
 
 Verify: `cargo test -p smg --lib <case name>` → the gateway's unit tests run with its library: both of its binaries set `test = false`.
 
@@ -67,7 +67,7 @@ Trap: the last change of the move deletes `MOVING.md`. Once nothing under `src` 
 
 ### 5. In a package without the folder
 
-File: the source file — Do: the case goes into `#[cfg(test)] mod tests` at the bottom of the file it tests. When the tests outgrow the file, the whole module moves out of line under one name: `<file>.rs` declares `#[cfg(test)] mod tests;` once, and the tests live in `<file>/tests.rs`. Past about 1,500 lines, and once the tests fall into named topics, that file becomes `<file>/tests/mod.rs` with one file a topic.
+File: the source file — Do: the case goes into `#[cfg(test)] mod tests` at the bottom of the file it tests. When the tests outgrow the file, the whole module moves out of line under one name: `<file>.rs` declares `#[cfg(test)] mod tests;` once, and the tests live in `<file>/tests.rs`. Past about 1,500 lines, and once the tests fall into named topics, that file becomes `<file>/tests/mod.rs` with one file a topic. Such a move is `git mv` plus the `mod` and `use` lines, never a test body change (`CONTRIBUTING.md`).
 
 Verify: `cargo test -p <package> <case name>`
 
@@ -81,7 +81,7 @@ Run `smg:contribute`. Its `hooks` row runs the layout hook over every file, and 
 
 - In a package that holds the folder, no case and no test module's body stands under `src`. Every file under `tests/unit` is named by a pointer or by a `mod` line of a named file.
 - A pointer may name a file of the package's `tests` folder outside `tests/unit` only where a test program of the package loads the same file.
-- A gate is a test gate only where it cannot hold without `test`: the plain `cfg(test)`, or an `all` with such a member. An `any` with another member gates product code too, so such a module is no test module to the hook.
+- A gate is a test gate only where it cannot hold without `test`: the plain `cfg(test)`, or an `all` with such a member. An `any` with another member, or a `not`, gates product code too, so such a module is no test module to the hook.
 - `tests/unit/main.rs` is a fault: cargo reads that file as a test program of its own.
 - The tests under `tests/unit` are still unit tests of the target their source file is built into: a library's run with `--lib`. A case behind a Cargo feature runs only in a build with that feature.
 - CI runs the Grand Central library once more under `discovery`, for the cases behind that feature (`scripts/ci_rust_tests.sh`).

@@ -60,7 +60,7 @@ Trap: a field's doc comment is its description in the published schema. Write it
 
 ### 3. Enter it in the catalog and build it
 
-File: `crates/grand_central/src/stages/registry.rs` — Do: an entry in `StageRegistry::builtin()`, in the spec's order. A filter or a picker without parameters is entered by its factory. A picker with parameters is `Build::Typed`, and every scorer is typed already through `SCORERS`.
+File: `crates/grand_central/src/stages/registry.rs` — Do: an entry in `StageRegistry::builtin()`, in the spec's order. A filter, or a picker that a spec may name bare, is entered by its factory. A picker that requires its parameters is `Build::Typed`, and every scorer is typed already through `SCORERS`.
 
 File: `crates/grand_central/src/document/spec/validate/profile.rs` — Do: build a typed stage from its record in `scorer_of`, `filter_of` or `picker_of`, and refuse a bad value by the path of its field. For a reserved name this is the whole step: its arm answers `Resolved::Built` where it answered `Resolved::NotInBuild`.
 
