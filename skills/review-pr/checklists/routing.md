@@ -15,7 +15,7 @@
 | Tests with only HTTP workers | gRPC/ZMQ regress | all `ConnectionMode::Http` in router tests |
 | `RwLock` or `Mutex` on the hot path | contention | locks in policy structs |
 | Eligibility re-derived | routes to overload-vetoed workers | `is_healthy() && circuit_breaker_can_execute()` |
-| Overload computed per request | extra fleet walk per request | anything but reading `Worker::is_overloaded()` (latched in `worker/overload.rs`) |
+| Overload computed per request | extra fleet walk per request | anything but reading `Worker::is_overloaded()` (latched in `crates/worker/src/health/overload.rs`) |
 | Request memory held past the lease | memory doubles under load | clones out of `RequestLease` into streaming tasks |
 | `create_from_config` arm without `create_by_name` | a worker `policy_hint` silently falls back | `policies/factory.rs` |
 | Load-aware policy without `remove_worker` / `reconcile_in_flight` | tallies grow under churn | overrides missing in the policy file |
