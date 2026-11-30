@@ -9,7 +9,7 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 |---|---|---|
 | Config and CLI | `model_gateway/src/config/`, `model_gateway/src/main.rs`, `model_gateway/src/cli/` | `CliArgs`, `RouterConfig`, `RouterConfigBuilder`, `ConfigValidator`, `PolicyConfig`, `RoutingMode`, `DiscoveryConfig` |
 | Protocol types | `crates/protocols/` | `ChatCompletionRequest`, `CreateMessageRequest`, `WorkerSpec`, `ModelCard`, `ConnectionMode`, `ProviderType` |
-| App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/health.rs` | `AppContext`, `AppState`, `ServerConfig` |
+| App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `AppContext`, `AppState`, `ServerConfig` |
 | Routing policies | `model_gateway/src/policies/` | `LoadBalancingPolicy`, `PolicyFactory`, `PolicyRegistry`, `SelectWorkerInfo` |
 | Routers and dispatch | `model_gateway/src/routers/` | `RouterTrait`, `RouterFactory`, `RequestPipeline`, `BackendClient`, `RequestLease` |
 | Non-routing endpoints | `model_gateway/src/endpoints/` |  |
@@ -17,13 +17,13 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 | Per-tenant rate limiting | `model_gateway/src/rate_limit/`, `model_gateway/src/routers/grpc/common/stages/rate_limit.rs` | `RateLimitManager`, `RateLimitYaml`, `CompiledPolicySet`, `ReserveRequest` |
 | Tenancy and serving auth | `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs` | `TenantIdentity`, `TenantKey`, `RouteRequestMeta`, `DataPlaneCaller` |
 | Control-plane auth | `crates/auth/` | `JwtConfig`, `Principal`, `Role` |
-| Service discovery | `model_gateway/src/service_discovery/` | `DiscoveredWorker`, `DesiredState`, `PodInfo`, `RuntimeDiscoveryConfig` |
-| Workers and registration | `model_gateway/src/worker/`, `model_gateway/src/workflow/` | `WorkerManager`, `WorkerRegistry`, `LoadSnapshot`, `WorkerConnected`, `Job` |
+| Service discovery | `crates/service_discovery/`, `model_gateway/src/discovery_host.rs` | `DiscoveredWorker`, `DesiredState`, `PodInfo`, `RuntimeDiscoveryConfig` |
+| Workers and registration | `crates/worker/`, `model_gateway/src/workflow/` | `WorkerManager`, `WorkerRegistry`, `LoadSnapshot`, `WorkerConnected`, `Job` |
 | Workflow engine | `crates/workflow/` | `WorkflowEngine`, `StepExecutor`, `StepResult` |
 | Symphony (default parser) | `crates/symphony/` | `Parser`, `Table`, `Format`, `Event` |
 | Legacy parsers | `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `ToolParser`, `ReasoningParser`, `ParserFactory` |
 | Tokenizer | `crates/tokenizer/`, `model_gateway/src/workflow/tokenizer_registration.rs`, `model_gateway/src/endpoints/tokenize/` | `Tokenizer`, `TokenizerRegistry`, `StopSequenceDecoder` |
-| KV-cache index | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/worker/kv_event_monitor.rs`, `model_gateway/src/worker/kv_index_backend.rs` | `StringTree`, `TokenTree`, `ChainIndex`, `ShardedChainIndex`, `ReferenceIndexer` |
+| KV-cache index | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/policies/kv_index/` | `StringTree`, `TokenTree`, `ChainIndex`, `ShardedChainIndex`, `ReferenceIndexer` |
 | gRPC engine clients | `crates/grpc_client/`, `model_gateway/src/routers/grpc/client.rs` | `GrpcClient`, `TraceInjector` |
 | ZMQ direct backend | `crates/engine_zmq_client/`, `crates/engine_zmq_adapter/`, `model_gateway/src/routers/grpc/zmq_client.rs`, `model_gateway/src/routers/grpc/backend_client.rs` | `ZmqEngineClient`, `ZmqDialect`, `BackendClient` |
 | Engine servicers | `crates/engine_servicer/`, `grpc_servicer/` |  |
@@ -68,10 +68,9 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `rust-tests` | pr-test-rust.yml: cargo test, sharded; Postgres and WASM fixtures; vision goldens regenerate |
 | `cargo-audit` | pr-test-rust.yml: advisory audit |
 | `rust-aarch64` | pr-test-rust.yml: cross-build |
-| `benchmarks` | pr-test-rust.yml: genai-bench against mock workers, all policies |
-| `e2e-1gpu-chat` | pr-test-rust.yml: chat suite per engine on one GPU |
-| `e2e-1gpu-chat-symphony` | pr-test-rust.yml: chat suite under the default parser |
-| `e2e-1gpu-chat-rust-servicer` | pr-test-rust.yml: chat suite through crates/engine_servicer |
+| `benchmarks` | pr-test-rust.yml: genai-bench against mock workers, all policies; only in a manual run that sets the workflow's benchmarks input |
+| `e2e-1gpu-chat` | pr-test-rust.yml: chat suite per engine on one GPU, under the default parser (Symphony) and the default servicer (crates/engine_servicer) |
+| `e2e-1gpu-chat-python-servicer` | pr-test-rust.yml: the chat cases against the deprecated Python gRPC servicer |
 | `e2e-1gpu-chat-mm-worker` | pr-test-rust.yml: multimodal worker chat |
 | `e2e-1gpu-chat-zmq` | pr-test-rust.yml: single-worker chat replayed over ipc:// |
 | `e2e-2gpu-chat-zmq-dp` | pr-test-rust.yml: grouped ZMQ engines |
@@ -86,7 +85,6 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `benchmark-radix-tree` | benchmark-radix-tree.yml: on crates/kv_index changes |
 | `radix-tree-fuzz` | radix-tree-fuzz.yml |
 | `symphony-fuzz` | symphony-fuzz.yml |
-| `benchmark-tool-parser` | benchmark-tool-parser.yml |
 | `benchmark-tokenizer` | benchmark-tokenizer.yml |
 | `ci-tooling-tests` | ci-tooling-tests.yml: scripts/tests |
 | `bellwether-fixtures` | bellwether-fixtures.yml: recorded parser corpora |
