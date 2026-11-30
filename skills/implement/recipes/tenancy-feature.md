@@ -81,3 +81,4 @@ Run `smg:contribute`.
 - A new `TenantIdentity` variant without an `into_key` arm fails to compile (non-exhaustive match).
 - The in-tree test helper for a meta is `routers/gateway.rs::test_tenant_meta` (`RouteRequestMeta::new(TenantKey::from("auth:acme"))`).
 - Tenant knobs are launcher flags too: `--tenant-api-key` and the tenant-resolution settings reach `bindings/python/src/lib.rs` and `bindings/python/src/smg/router_args.py` (@bindings-update.md); storage-side tenant scoping is pinned across backends by `crates/data_connector/tests/conformance.rs`.
+- A field added to `AppState`, as the key reload added `secrets`, is named in every full literal of it. They stand in `server.rs`, `model_gateway/test_harness/src/test_app.rs`, the tests that build their own state, and the bench `model_gateway/benches/wasm_middleware_latency.rs`. Clippy with `--all-targets` compiles them all.

@@ -85,6 +85,9 @@ Trap: a module file missing from `tests/preprocess/mod.rs` is never compiled, so
 ### 6. Teach the gateway the family
 
 File: `model_gateway/src/routers/grpc/multimodal/{capability,config,plan,process}.rs` — Do: `capability.rs::runtime_supports_modality` is the runtime × modality matrix; `ensure_model_accepts_media` refuses an (engine, modality) pair no worker of the model takes at preparation, before any fetch or decode, and `ensure_backend_supports_modalities` repeats it at worker selection — extend the matrix (and `runtime_reads_format` for a new `EncoderInputFormat`) when the family brings an engine a modality or format it did not have. `config.rs` (`load_image_preprocessor_config`, `load_video_preprocessor_config`) reads `preprocessor_config.json`, the nested `image_processor` / `feature_extractor` sections of `processor_config.json`, and `video_preprocessor_config.json`; `plan.rs` resolves anchors with `placeholder_token_for` (and `rendered_marker_for`); `process.rs` builds processors through `MultimodalModelConfig::vision_processors` and expands with `prompt_replacements_for`.
+
+The unit tests of these files stand under `model_gateway/tests/unit/routers/grpc/multimodal/`, a folder a module, each named by its source file's `#[path]` pointer: @unit-test.md.
+
 Verify: `cargo test -p smg routers::grpc::multimodal` → `capability_matrix_matches_backend_support` passes.
 Trap: a modality the crate preprocesses but the matrix omits is refused at preparation (`unsupported_modality_message`) with no hint that the spec supports it.
 

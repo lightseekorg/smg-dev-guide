@@ -53,7 +53,7 @@ Verify: `cargo test -p smg-external-router --all-features`
 
 ### B3. Router family: features
 
-File: `crates/external_router/Cargo.toml` (`<family> = []`) and `model_gateway/Cargo.toml` (`provider-<family> = ["smg-external-router/<family>"]`) — Do: gate everything family-specific; add a lint leg in `scripts/ci_rust_tests.sh` if the family needs one.
+File: `crates/external_router/Cargo.toml` (`<family> = []`) and `model_gateway/Cargo.toml` (`provider-<family> = ["smg-external-router/<family>"]`) — Do: gate everything family-specific; add a lint leg in `scripts/ci_rust_tests.sh` if the family needs one. Gate the gateway's integration tests that reach the family the same way, as `#[cfg(feature = "provider-openai")]` does in `model_gateway/tests/api/api_endpoints_test.rs` and `model_gateway/tests/routing/mod.rs`.
 Verify: `bash scripts/ci_rust_tests.sh lint self-hosted` (compiles with no provider)
 Trap: provider code outside its feature breaks the `self-hosted` and `anthropic-only` lint legs in CI.
 
