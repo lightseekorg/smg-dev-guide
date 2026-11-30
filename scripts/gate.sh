@@ -143,9 +143,9 @@ fi
 if want hooks; then
   if need pre-commit; then
     SKIP="rustfmt,rustfmt-symphony-fuzz,clippy,dco-check,branch-name-check,no-ai-co-author" \
-      run hooks "pre-commit run --all-files (codespell, whitespace, yaml/toml, symlinks, ruff; rustfmt/clippy already ran above)" pre-commit run --all-files --show-diff-on-failure
+      run hooks "pre-commit run --all-files (codespell, whitespace, yaml/toml, symlinks, ruff, the unit-test layout; rustfmt/clippy already ran above)" pre-commit run --all-files --show-diff-on-failure
   else
-    skip hooks "pre-commit not installed (pip install pre-commit && pre-commit install && pre-commit install --hook-type commit-msg)"
+    skip hooks "pre-commit not installed (pip install pre-commit && pre-commit install: the one install sets up the pre-commit, commit-msg and pre-push hooks)"
   fi
 fi
 
@@ -239,7 +239,7 @@ if want names; then
     if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
       record names FAIL "on $branch: SMG's pre-commit forbids committing to it; create <type>/<desc>"; ok=0
     elif [ -n "$branch_regex" ] && ! [[ "$branch" =~ $branch_regex ]]; then
-      record names FAIL "branch '$branch' must match <type>/<desc> or <username>/<desc> (CI closes the PR otherwise)"; ok=0
+      record names FAIL "branch '$branch' must match <type>/<desc> or <username>/<desc>, lowercase (CI closes the PR otherwise)"; ok=0
     fi
     if [ -n "$merge_base" ]; then
       while read -r sha; do

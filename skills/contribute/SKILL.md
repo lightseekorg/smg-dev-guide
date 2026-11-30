@@ -23,10 +23,19 @@ The last run before a push is a plain `gate.sh`. It prints one row per step (`fm
 
 The `python` row's harness unit tests (`python3 -m pytest -q --noconftest e2e_test/infra e2e_test/fixtures`) run in the `python3` on `PATH`, the interpreter the row's two checks read before pytest. The harness's dependency set: without `bash scripts/ci_install_e2e_deps.sh` (`pip install e2e_test/ clients/python/`) every module errors at import, so the row is a SKIP naming that command. The gateway's Python package: a test file that imports `smg.serve` fails without the built extension (`make python-dev`), so the gate leaves such files out of the collection with a WARN naming them, and the row judges the harness and not the host; an import failure of any other kind is a FAIL with the error's text. CI's `python-unit-tests` job has both. An interpreter whose loader cannot find the system libssl builds the extension with `(cd bindings/python && maturin develop --features vendored-openssl)`, the feature `make python-build` uses.
 
+The `hooks` row runs SMG's hooks over every file, the unit-test layout hook among them. A package that holds a `tests/unit` folder keeps no unit test under `src`. A package in mid-move, which says so by `tests/unit/MOVING.md`, may still hold the tests that have not moved. `skills/craft/structure.md` ("Where code and tests go") has the rule. One `pre-commit install` sets up the pre-commit, commit-msg and pre-push hooks.
+
+## What CI and the review bots add
+
+- CI's `rust-tests` runs each gateway integration shard a second time, with Grand Central placing the requests. The gate does not, so a gateway integration test must pass both ways.
+- To run that second pass, or the layout hook, alone: `SMG_TEST_GRAND_CENTRAL=on cargo test -p smg --test <binary>` (the test harness reads `SMG_TEST_GRAND_CENTRAL`) and `python3 scripts/check_unit_test_layout.py` (the hook `unit-test-layout`, one line a fault). <!-- anchor-ignore -->
+- Two review bots, Claude and Codex, review every pull request that a user with write access opens from a branch of the repository, drafts included. A pull request from a fork gets neither.
+- Each bot requests changes when it finds something 🔴 Important, and a later push that settles the findings lifts the request. `@claude review` or `@codex review` in a comment asks for a full review (`REVIEW.md`, "Bots").
+
 ## Rules SMG's CI enforces
 
 <!-- render:rules -->
-- **Branch**: <type>/<description> or <username>/<description>; regex `^[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?(/[a-zA-Z0-9._-]+)+$`. Never commit on `main`, `master` (pre-commit `no-commit-to-branch`); CI closes PRs from other branch names.
+- **Branch**: <type>/<description> or <username>/<description>, lowercase (a `dependabot/` branch keeps the tool's own case); regex `^([a-z0-9]([a-z0-9._-]*[a-z0-9])?(/[a-z0-9._-]+)+|dependabot/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+)$`. SMG keeps the rule in one script, scripts/branch-name-check.sh, which its pre-push hook and its pull-request workflow both run. Never commit on `main`, `master` (pre-commit `no-commit-to-branch`); CI closes PRs from other branch names.
 - **Commit subject**: `type(scope): summary` with type in `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `perf`, `lint`, `style`, `revert`, `build`, lowercase scope.
 - **DCO**: `git commit -s`; the `Signed-off-by` trailer must equal the commit's author, `name <email>` exactly (`scripts/dco-check.sh` reads the identity the commit is made with, so `git -c user.name=... -c user.email=... commit -s` passes; the DCO check and the gate's `names` row compare the trailer with the author afterwards). Never `--no-verify`.
 - **No AI attribution**: a `Co-authored-by` or `Signed-off-by` line matching `^(Co-authored-by|Signed-off-by):.*(Claude|noreply@anthropic\.com)` fails the `no-ai-co-author` hook and CI.
@@ -34,7 +43,7 @@ The `python` row's harness unit tests (`python3 -m pytest -q --noconftest e2e_te
 - **PR body**: the template headers `## Description`, `### Problem`, `### Solution`, `## Changes`, `## Test Plan`, each filled; the review bot posts the gaps otherwise.
 <!-- /render -->
 
-Clippy and style rules live upstream: `Cargo.toml [workspace.lints]`, `clippy.toml`, and smg-docs `code-style.md`. The four that surprise: `#[expect(lint, reason = "...")]` not `#[allow]`; `tracing` not `println!`; `Uuid::now_v7` not `new_v4`; HTTP clients only through the crate's client factory, never `reqwest::Client::new` (the TLS provider is installed there). `tokio::spawn` only for tasks that may die at shutdown, justified at the call site.
+Clippy and style rules live upstream: `Cargo.toml [workspace.lints]`, `clippy.toml`, and smg-docs `code-style.md`. The four that surprise: `#[expect(lint, reason = "...")]` not `#[allow]`; `tracing` not `println!`; `Uuid::now_v7` not `new_v4`; HTTP clients only through the crate's client factory, never `reqwest::Client::new` (the TLS provider is installed there). `tokio::spawn` only for tasks that may die at shutdown, justified at the call site. A fifth is Grand Central's: the guard of a decision slot is dropped before an `.await` (the await-holding-invalid-types list of `clippy.toml` names the type).
 
 ## The three agent rules (CONTRIBUTING.md)
 
@@ -47,4 +56,4 @@ Clippy and style rules live upstream: `Cargo.toml [workspace.lints]`, `clippy.to
 - A `Cargo.toml` change ships with its `Cargo.lock` diff (CI starts every Rust job with `cargo metadata --locked`).
 - A new `RouterConfig` field ships with its Python chain (the gate runs the lane whenever config, protocols or bindings changed).
 - Reviewers run `smg:review-pr`; run it on your own diff first, then `smg:craft`'s review questions.
-- The PR body carries a `## Release note` section after the Test Plan: one sentence on what a user gets, written to be pasted into the release page as it stands, or `none` with the reason. The release tool reads it from every merged PR when the notes are drafted; a PR without one costs the release author a sentence (`skills/craft/release-notes.md`).
+- The PR body carries a `## Release note` section after the Test Plan. SMG's PR template now holds the section. It is one sentence on what a user gets, written to be pasted into the release page as it stands, or `none` with the reason. The release tool reads it from every merged PR when the notes are drafted; a PR without one costs the release author a sentence (`skills/craft/release-notes.md`).

@@ -60,14 +60,14 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 
 ## Pull requests
 
-- The body follows `.github/PULL_REQUEST_TEMPLATE.md`: Description with Problem and Solution, Changes, Test Plan, then the checklist. The review workflow checks that each section is filled and posts a gap list (`.github/workflows/claude-code-review.yml`:98-135).
+- The body follows `.github/PULL_REQUEST_TEMPLATE.md`: Description with Problem and Solution, Changes, Test Plan, Release note, then the checklist. The review workflow checks that Problem, Solution, Changes and Test Plan are filled and posts a gap list (`.github/workflows/claude-code-review.yml`:151-220).
 - The Test Plan names scenarios the reviewer can reproduce; "Ran `cargo test`" is not one (`CONTRIBUTING.md`:103-105).
 - Aim for 400 changed lines or fewer; above that, split or agree with reviewers first. One concern per PR: a refactor or a feature, not both (`CONTRIBUTING.md`:106-108).
 - Link the issue, `Closes #1234` or `Refs: #1234`; architecture, breaking API, new crates and deprecations start as an issue (`CONTRIBUTING.md`:109; smg-docs contributing/index.md:157).
-- Branch `<type>/<desc>` or `<username>/<desc>`, lowercase, checked at push and by CI (.pre-commit-config.yaml:77-91; `.github/workflows/pr-naming-check.yml`:28).
+- Branch `<type>/<desc>` or `<username>/<desc>`, lowercase; a dependency bot's branch keeps its own case. One script holds the rule, scripts/branch-name-check.sh, and the pre-push hook and CI both run it (.pre-commit-config.yaml:91-98; `.github/workflows/pr-naming-check.yml`:21-50).
 - Merge needs two approvals including a code owner, every thread resolved, and the checks `finish`, `DCO` and `PR Title & Commit Messages`; a non-draft PR idle for 14 days is labelled stale (smg-docs contributing/index.md:158-167).
 - Review comments: each inline comment opens with a REVIEW.md severity marker (Important, Nit, Pre-existing) and cites file:line; the summary counts findings per severity; a reply names the commit SHA and a one-line reason (`REVIEW.md`:14-26; `CONTRIBUTING.md`:110-112, 130-132).
-- A `## Release note` section after the Test Plan: one sentence on what a user gets, written to be pasted into the release page as it stands, or `none` with the reason ("none: a test-only change"). The release tool reads it from every merged PR (`scripts/release/README.md`, "Writing the notes"); 662 of the 1,063 PRs of v1.14.0 carried one, and the 105 without one cost the author a sentence each.
+- A `## Release note` section after the Test Plan, which the template now carries. It is one sentence on what a user gets, written to be pasted into the release page as it stands, or `none` with the reason ("none: a test-only change"). The release tool reads it from every merged PR (`scripts/release/README.md`, "Writing the notes"); 662 of the 1,063 PRs of v1.14.0 carried one, and the 105 without one cost the author a sentence each.
 - The body reads as the release page will: one idea per bullet, no semicolon chains, at most one parenthesis per bullet, a number beside its baseline, a measure defined in one sentence before its table with a column header that says what is measured ("Max req/s at TTFT p99 < 1 s", not "Capacity at the objective"). The before/after pairs are in `release-notes.md`.
 
 ## Doc comments
@@ -84,7 +84,9 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 
 ## Tests
 
-- Unit tests sit in a `#[cfg(test)] mod tests` block at the bottom of the file, after imports, constants, types, inherent impls and trait impls (code-style.md:146-184, 324). Integration tests under `model_gateway/tests/` group cases in nested modules named `*_tests` (`model_gateway/tests/routing/load_balancing_test.rs`; code-style.md:324-343).
+- Where a unit test goes depends on the package (`CONTRIBUTING.md`:100-106; the rule and its checker are in `structure.md`). One that holds a `tests/unit` folder keeps none under `src`, or in mid-move (`tests/unit/MOVING.md`) only those that have not moved yet.
+- A package without that folder keeps its unit tests in a `#[cfg(test)] mod tests` block at the bottom of the file (code-style.md:146-184, 324).
+- Integration tests under `model_gateway/tests/` group cases in nested modules named `*_tests` (`model_gateway/tests/routing/load_balancing_test.rs`; code-style.md:324-343).
 - A test name is a sentence: subject, verb, outcome, and the condition when it matters. 75 % of 10,606 Rust test functions carry no `test_` prefix; the prefix is the older form (`model_gateway/src/policies/round_robin.rs`:261; code-style.md:347-363, where "test1" is the counter-example).
   - `a_connection_that_sends_nothing_is_closed_at_the_header_read_timeout` (`model_gateway/src/server/connection_timeouts.rs`:787)
   - `a_shared_key_file_warns_once_and_a_private_one_not_at_all` (`model_gateway/src/server/tls.rs`:130)
