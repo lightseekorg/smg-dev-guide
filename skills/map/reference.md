@@ -99,14 +99,14 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 
 ## Tokenizer registration
 
-gRPC/ZMQ workers are tokenized in the gateway. Each non-HTTP local worker submits `Job::AddTokenizer` (path chain: label `tokenizer_path` → label `model_path` → `--tokenizer-path` → `--model-path`, `workflow/steps/local/submit_tokenizer_job.rs`); `LoadTokenizerStep` loads locally, else streams a healthy gRPC worker's `GetTokenizer` bundle (the ZMQ lane serves none, so `--model-path` is required there). `/readiness` returns 503 until every healthy gRPC/ZMQ worker's tokenizer is registered (`health.rs`) unless `--disable-tokenizer-autoload`. Crate: `crates/tokenizer` (package `llm-tokenizer`): HF and tiktoken backends, Jinja chat templates plus native renderers in `encoders/` picked from `config.json::architectures`, EOS/stop decoding, an L0/L1 encode cache.
+gRPC/ZMQ workers are tokenized in the gateway. Each non-HTTP local worker submits `Job::AddTokenizer` (path chain: label `tokenizer_path` → label `model_path` → `--tokenizer-path` → `--model-path`, `workflow/steps/local/submit_tokenizer_job.rs`); `LoadTokenizerStep` loads locally, else streams a healthy gRPC worker's `GetTokenizer` bundle (the ZMQ lane serves none, so `--model-path` is required there). `/readiness` returns 503 until every healthy gRPC/ZMQ worker's tokenizer is registered (`server/health.rs`) unless `--disable-tokenizer-autoload`. Crate: `crates/tokenizer` (package `llm-tokenizer`): HF and tiktoken backends, Jinja chat templates plus native renderers in `encoders/` picked from `config.json::architectures`, EOS/stop decoding, an L0/L1 encode cache.
 
 ## ZMQ direct backend constraints
 
 - SMG binds the `tcp://` handshake and `ipc://` data sockets; the engine dials in. `ConnectionMode::from_url` classifies `ipc://` as `Zmq`; `uses_grpc_pipeline()` is true for gRPC and ZMQ.
 - Dialects (`crates/engine_zmq_adapter/src/client.rs::ZmqDialect`): `Vllm`, `TokenSpeed`, `Sglang`, `Trtllm`, a closed set; every match writes all arms, no wildcard.
 - Wire structs in `crates/engine_zmq_client/src/protocol/` are positional msgpack: field order is the contract, append only.
-- The handshake is never awaited on a request or probe path: `spawn_zmq_connect_driver` (`worker/basic.rs`) connects in the background and the `WorkerConnected` signal promotes the worker; misconfiguration is rejected in `create_worker.rs` (`validate_zmq_*`), not at connect time.
+- The handshake is never awaited on a request or probe path: `spawn_zmq_connect_driver` (`crates/worker/src/identity/basic.rs`) connects in the background and the `WorkerConnected` signal promotes the worker. Misconfiguration is rejected at registration, not at connect time: `validate_zmq_handshake_override` and `validate_zmq_worker_type` in `crates/worker/src/workflow/create_worker.rs`, `validate_zmq_handshake_address` in the gateway's `check_local_worker.rs`.
 - Token-only wire: string stops and EOS are resolved frontend-side (`engine_zmq_adapter/src/{stops,eos}.rs`, `fold_tokenizer_eos_backstop`); `n > 1` is fanned out (`fanout.rs`). Metrics label `connection_mode="zmq"`.
 
 ## E2E markers
