@@ -13,6 +13,8 @@ description: Build or change anything in the SMG repository (a feature, a fix, a
 |---|---|
 | CLI flag, config field, YAML config, `RouterConfig`, `ServerConfig` | `recipes/config-plumbing.md` |
 | Routing policy, load balancing, worker selection | `recipes/routing-policy.md` |
+| Grand Central stage (filter, scorer, picker), a stage's parameter, a preset, `--grand-central on` | `recipes/grand-central-stage.md` |
+| Policy spec field, a binding's match, a plan, `--policy-spec`, `policyspec.schema.json` | `recipes/policy-spec-field.md` |
 | A model's tool-call or reasoning format, `<think>`, chat template, Symphony table, "support model X" | `recipes/symphony-format.md` |
 | Legacy tool parser or reasoning parser (`--parser legacy`) | `recipes/tool-parser.md`, `recipes/reasoning-parser.md` |
 | Tokenizer backend, chat-template renderer, stop/EOS decoding | `recipes/tokenizer.md` |
@@ -37,14 +39,17 @@ description: Build or change anything in the SMG repository (a feature, a fix, a
 | Tenant key, tenant resolution, per-tenant state | `recipes/tenancy-feature.md` |
 | Rate limit, token bucket, per-tenant quota | `recipes/rate-limit-feature.md` |
 | E2E test, marker, CI lane | `recipes/e2e-lane.md` |
+| Unit test, a `tests/unit` folder, a test module's `#[path]` pointer, the `unit-test-layout` hook | `recipes/unit-test.md` |
 
-Several match → load all. `config-plumbing.md` co-applies to almost every feature and `bindings-update.md` to every new `RouterConfig` field. Nothing matches → `smg:map` names the area (its `reference.md` lists areas without a recipe); work from the code and leave a lesson afterwards.
+Several match → load all. `config-plumbing.md` co-applies to almost every feature, `bindings-update.md` to every new `RouterConfig` field and `unit-test.md` wherever a step adds a unit test. Nothing matches → `smg:map` names the area (its `reference.md` lists areas without a recipe); work from the code and leave a lesson afterwards.
+
+A recipe at `level: draft` was written from its exemplars' diffs. Its anchors are checked, and no step of it has been run yet: tell `smg:learn` what a step got wrong.
 
 ## Process
 
 ```
 DETECT   match the request to the table; size it: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py" <files you expect to touch>
-LOAD     read the recipe; its front matter says when it was verified (level: full | anchors) and lists exemplar commits — `git show --stat <sha>` shows the full file set a real change touched
+LOAD     read the recipe; its front matter says when it was verified (level: full | anchors | draft) and lists exemplar commits — `git show --stat <sha>` shows the full file set a real change touched
 CRAFT    read skills/craft/SKILL.md once per session; its references when the change is hot-path, a flag, a metric, an endpoint, or new vocabulary
 PLAN     one task per recipe step
 EXECUTE  per step: file → do → run the Verify command → confirm the signal → fix before moving on
@@ -59,3 +64,4 @@ Failures that compile and pass tests, so feedback will not catch them:
 - A `RouterConfig` field without its builder call in `bindings/python/src/lib.rs` silently runs the Rust default in Python.
 - A `PolicyConfig` variant with only the `create_from_config` arm silently falls back to the default policy for a worker `policy_hint`.
 - A Symphony table without its `groups.json` line is never selected; the model keeps the legacy parsers.
+- A Grand Central stage that reads a fact its `needs()` does not declare may be handed none of it: a prompt size of zero places every request as an empty one, with no error.
