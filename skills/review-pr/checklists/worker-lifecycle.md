@@ -10,7 +10,7 @@
 
 | Anti-pattern | Consequence | Look for |
 |---|---|---|
-| `_override` field on `WorkerSpec` | parallel data path around the label pipeline | new fields in `crates/protocols/src/worker.rs` |
+| `_override` field on `WorkerSpec` | parallel data path around the label pipeline | new fields in `crates/worker/src/worker.rs` |
 | `ModelCard` mutated after `build_model_card()` | stale routing data, races | field writes after the build in `workflow/steps/local/create_worker.rs` |
 | Provider-specific checks in the reconciler | breaks the other providers | provider names in `service_discovery/reconciler.rs` |
 | Handshake awaited inline | request or probe blocks for the connect timeout | `connect_handshake` reached from a request path |

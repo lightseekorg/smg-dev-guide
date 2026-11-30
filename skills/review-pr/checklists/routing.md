@@ -1,6 +1,6 @@
 # Checklist: routing, dispatch and the hot path
 
-- [ ] Works for HTTP, gRPC and ZMQ (`SelectWorkerInfo`; `ConnectionMode` in `crates/protocols/src/worker.rs`; `BackendClient` in `routers/grpc/backend_client.rs`).
+- [ ] Works for HTTP, gRPC and ZMQ (`SelectWorkerInfo`; `ConnectionMode` in `crates/worker/src/worker.rs`; `BackendClient` in `routers/grpc/backend_client.rs`).
 - [ ] State is `Send + Sync` (DashMap, atomics; no bare `Mutex` on the hot path); no `.unwrap()` on worker slices.
 - [ ] Eligibility via `get_healthy_worker_indices` / `w.is_available()` (health + circuit breaker + overload veto); ring policies use `is_healthy_and_eligible()`.
 - [ ] Load-aware policy: `set_load_receiver`, `needs_backend_loads() == true`, `remove_worker`, `reconcile_in_flight`.
