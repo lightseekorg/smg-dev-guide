@@ -58,6 +58,7 @@ echo
 pols="$(cd "$root/model_gateway/src/policies" 2>/dev/null && grep -lE '^impl LoadBalancingPolicy for ' *.rs 2>/dev/null | sed 's/\.rs$//' | grep -vE '^(mod|factory|registry|utils|test_support)$' | tr '\n' ' ')"
 echo "- ${pols:-?}"
 echo "- policy sub-modules: $(cd "$root/model_gateway/src/policies" 2>/dev/null && ls -d */ 2>/dev/null | tr -d '/' | tr '\n' ' ')"
+[ -d "$root/crates/grand_central/src/policies" ] && echo "- Grand Central presets (crates/grand_central/src/policies, placing under \`--grand-central on\`): $(cd "$root/crates/grand_central/src/policies" && ls *.rs | sed 's/\.rs$//' | grep -vE '^mod$' | tr '\n' ' ')"
 echo
 echo "### Parsers"
 echo
@@ -70,6 +71,6 @@ fi
 echo
 echo "### CI and tooling"
 echo
-echo "- workflows: $(ls "$root/.github/workflows" 2>/dev/null | wc -l | tr -d ' ') files; PR Rust CI lanes: $(grep -hoE '^  [a-z0-9_-]+:$' "$root/.github/workflows/pr-test-rust.yml" 2>/dev/null | tr -d ' :' | tr '\n' ' ')"
+echo "- workflows: $(ls "$root/.github/workflows" 2>/dev/null | wc -l | tr -d ' ') files; PR Rust CI lanes: $(sed -n '/^jobs:/,$p' "$root/.github/workflows/pr-test-rust.yml" 2>/dev/null | grep -oE '^  [a-z0-9_-]+:$' | tr -d ' :' | tr '\n' ' ')"
 echo "- make targets: $(grep -oE '^[a-zA-Z0-9_-]+:' "$root/Makefile" 2>/dev/null | tr -d ':' | tr '\n' ' ')"
 echo "- e2e suites: $(ls "$root/e2e_test" 2>/dev/null | grep -vE '\.(py|toml)$' | tr '\n' ' ')"
