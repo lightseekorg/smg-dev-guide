@@ -17,7 +17,7 @@ CHECK   work the checklists against the diff; read enough surrounding code to be
 REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 Nit · 🟣 Pre-existing;
         `path:line`; what is wrong, why it matters, the smallest fix; then counts per severity.
         A full review with zero 🔴 may approve. The PR body must carry the template headers
-        (## Description, ### Problem, ### Solution, ## Changes, ## Test Plan).
+        (## Description, ### Problem, ### Solution, ## Changes, ## Test Plan) and a ## Release note sentence.
 ```
 
 ## File-to-checklist mapping
@@ -71,6 +71,8 @@ Files under none of these paths get sections 7–9 only. A PR touching three or 
 ## 8. Testing (always)
 
 - Unit tests for new types and parsing including error cases; existing struct literals updated.
+- Unit tests stand where the package's layout puts them: a package that holds a `tests/unit` folder keeps none under `src`, and the source file keeps the three pointer lines. The layout hook fails otherwise (`skills/craft/structure.md`, "Where code and tests go").
+- A gateway integration test passes with Grand Central placing the requests too: CI runs each gateway integration shard a second time that way.
 - The test that pins the contract was updated or added (the matched checklist names it); e2e tests when user-facing behaviour changes, with `@pytest.mark.engine(...)` and `@pytest.mark.gpu(n)` (`checklists/testing.md`).
 - `Cargo.lock` staged when a `Cargo.toml` changed; the lanes the change triggers were considered (`scripts/lanes.py`).
 
