@@ -10,7 +10,10 @@ releases ago.
 What counts as an anchor (inline code spans in prose and tables; fenced blocks are examples and
 are skipped unless --include-fenced):
   path     crates/foo/src/bar.rs, model_gateway/src/policies/, e2e_test/fixtures/hooks.py,
-           bare file names such as types.rs (resolved by basename), brace sets a/{b,c}.rs, globs
+           bare file names such as types.rs (resolved by basename), brace sets a/{b,c}.rs, globs,
+           a Rust file written from below its crate's root such as cli/mod.rs (resolved as the
+           end of a tracked path), and a path with line numbers such as server.rs:2424-2435
+           (read as its path)
   symbol   CamelCase types, snake_case functions/fields (with an underscore), SCREAMING_CONSTS,
            and the segments of Type::method / module::item / value.method() spans
   flag     --kebab-case CLI flags (matched as foo_bar or foo-bar in the sources)
@@ -76,6 +79,8 @@ PATH_CHARS = re.compile(r"[\w.@{},*/-]+")
 SPAN = re.compile(r"`([^`\n]+)`")
 PATH_WITH_SYMBOL = re.compile(r"^([\w./{},*-]+\.(?:rs|py|go|yml|yaml|toml|sh|proto|wit))(?:::|:)([A-Za-z_][\w:]*)$")
 DOTTED = re.compile(r"^[A-Za-z_]\w*\.([A-Za-z_]\w+)$")
+# `server.rs:2424-2435`, `posture.rs:1-13,95-107`: a path with the lines read there.
+PATH_WITH_LINES = re.compile(r"^([\w./{},*-]+\.[a-z0-9]+):L?\d+(?:-L?\d+)?(?:,\s?L?\d+(?:-L?\d+)?)*$")
 IGNORE_MARK = "<!-- anchor-ignore -->"
 
 
@@ -119,7 +124,8 @@ def looks_like_path(tok: str) -> bool:
     if tok in ROOT_FILES:
         return True
     if "/" in tok:
-        return tok.split("/", 1)[0] in TOP_DIRS
+        # From the repository's root, or a Rust file from below its crate's root: `cli/mod.rs`.
+        return tok.split("/", 1)[0] in TOP_DIRS or (tok.endswith(".rs") and not tok.startswith("/"))
     return tok.endswith(BARE_FILE_EXTS) and re.fullmatch(r"[\w.-]*\w\.[a-z0-9]+", tok) is not None  # a name before the dot: `.rs` alone is an extension, not a file
 
 
@@ -145,6 +151,9 @@ def classify(span: str) -> list[tuple[str, str]]:
         return out
     if s.endswith("()"):
         s = s[:-2]
+    m = PATH_WITH_LINES.match(s)
+    if m:
+        s = m.group(1)
     m = PATH_WITH_SYMBOL.match(s)
     if m and looks_like_path(m.group(1)):
         return [("path", m.group(1))] + classify(m.group(2))
@@ -257,13 +266,18 @@ class Index:
     def path_exists(self, p: str) -> bool:
         for cand in expand_braces(p):
             c = cand.rstrip("/")
+            while c.startswith(("./", "../")):   # a `#[path]` pointer is written from its file's folder
+                c = c.split("/", 1)[1]
             if "*" in c:
                 if "/" in c:
-                    ok = any(fnmatch.fnmatch(f, c) or fnmatch.fnmatch(f, c + "/*") for f in self.files)
+                    pats = (c, c + "/*") if c.split("/", 1)[0] in TOP_DIRS else (c, c + "/*", "*/" + c)
+                    ok = any(fnmatch.fnmatch(f, p) for f in self.files for p in pats)
                 else:
                     ok = any(fnmatch.fnmatch(b, c) for b in self.basenames)
             elif "/" in c:
                 ok = c in self.files or c in self.dirs
+                if not ok and c.split("/", 1)[0] not in TOP_DIRS:
+                    ok = any(f.endswith("/" + c) for f in self.files)   # written from below its root
             else:
                 ok = c in self.files or c in self.basenames or c in self.dirs
             if not ok:
