@@ -35,14 +35,14 @@ Task A — add a role.
 
 ### A1. Extend `Role` and the hard-coded matches
 
-File: `crates/auth/src/config.rs` — Do: add the variant and update its `Display`, `FromStr` and `is_admin()` impls. Then the matches that bypass `FromStr`: `model_gateway/src/cli/value.rs` (`parse_control_plane_api_key`, `parse_role_mapping`), the `"admin" | "user"` guard on `--jwt-role-mapping` in `model_gateway/src/main.rs`, and `PyRole` plus its `role_mapping` match in `bindings/python/src/lib.rs`. The CLI parsers fail closed with `ConfigError::InvalidValue` (`jwt_role_mapping_entries_fail_closed`); the Python match maps anything but `admin` to `User`.
+File: `crates/auth/src/config.rs` — Do: add the variant and update its `Display`, `FromStr` and `is_admin()` impls. Then the matches that bypass `FromStr`: `model_gateway/src/cli/value.rs` (`parse_control_plane_api_key`, `parse_role_mapping`), the `"admin" | "user"` guard on `--jwt-role-mapping` in `model_gateway/src/cli/configure.rs`, and `PyRole` plus its `role_mapping` match in `bindings/python/src/lib.rs`. The CLI parsers fail closed with `ConfigError::InvalidValue` (`jwt_role_mapping_entries_fail_closed`); the Python match maps anything but `admin` to `User`.
 Verify: `cargo test -p smg-auth config::` (`test_role_parsing`) and `cargo test -p smg jwt_role_mapping`.
 Trap: a variant added only to the enum is refused by every CLI flag and silently becomes `User` through the Python binding.
 
 ### A2. Update the role gate
 
-File: `crates/auth/src/middleware.rs`, `crates/auth/src/jwt.rs` — Do: `role_allows(role, method)` admits `is_admin()` plus read-only `GET` / `HEAD` for any authenticated principal (`check_role` logs `log_denied` otherwise); `JwtValidator::extract_role` parses or maps claim values.
-Verify: `cargo test -p smg-auth middleware::` → `user_may_only_read`, `admin_may_use_every_method`.
+File: `crates/auth/src/middleware.rs`, `crates/auth/src/jwt.rs` — Do: `role_allows(role, method, admin_only)` admits `is_admin()`, and read-only `GET` / `HEAD` for any authenticated principal unless the route is an admin-only read (`refuse_by_role` logs `log_denied` otherwise); `JwtValidator::extract_role` parses or maps claim values.
+Verify: `cargo test -p smg-auth middleware::` → `user_may_only_read_and_not_an_admin_only_read`, `admin_may_use_every_method`.
 
 ### A3. Pin the route matrix
 
@@ -54,7 +54,7 @@ Task B — add an OIDC provider.
 
 ### B1. Configure `JwtConfig`
 
-File: `model_gateway/src/main.rs` (`build_control_plane_auth_config`), `crates/auth/src/config.rs` — Do: `--jwt-issuer` and `--jwt-audience` (env `JWT_ISSUER` / `JWT_AUDIENCE`) are both required: one without the other is `ConfigError::IncompatibleConfig` (`jwt_issuer_and_audience_are_required_together`). `--jwt-jwks-uri` is optional; without it `JwksProvider::from_issuer` discovers `<issuer>/.well-known/openid-configuration`. `--jwt-role-claim` (`JwtConfig.role_claim`) names the claim (default `roles`; when absent `extract_role` falls back to `role` / `roles` / `groups` / `group`); map IdP roles with repeatable `--jwt-role-mapping idp_role=gateway_role` or `JwtConfig::with_role_mapping(idp_role, Role::Admin)`. With an empty mapping the value is parsed directly as `admin` / `user`; anything unmatched is `Role::User` with a warn, never an error.
+File: `model_gateway/src/cli/configure.rs` (`build_control_plane_auth_config`), `crates/auth/src/config.rs` — Do: `--jwt-issuer` and `--jwt-audience` (env `JWT_ISSUER` / `JWT_AUDIENCE`) are both required: one without the other is `ConfigError::IncompatibleConfig` (`jwt_issuer_and_audience_are_required_together`). `--jwt-jwks-uri` is optional; without it `JwksProvider::from_issuer` discovers `<issuer>/.well-known/openid-configuration`. `--jwt-role-claim` (`JwtConfig.role_claim`) names the claim (default `roles`; when absent `extract_role` falls back to `role` / `roles` / `groups` / `group`); map IdP roles with repeatable `--jwt-role-mapping idp_role=gateway_role` or `JwtConfig::with_role_mapping(idp_role, Role::Admin)`. With an empty mapping the value is parsed directly as `admin` / `user`; anything unmatched is `Role::User` with a warn, never an error.
 Verify: `cargo run -p smg --bin smg -- --help | rg jwt`; `cargo test -p smg-auth jwt::`
 
 ### B2. Meet the JWKS rules

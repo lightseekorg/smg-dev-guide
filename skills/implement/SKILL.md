@@ -5,7 +5,7 @@ description: Build or change anything in the SMG repository (a feature, a fix, a
 
 # SMG Implementation Workflow
 
-**Rule:** load the recipe for the subsystem before writing implementation code. Exception: a single-file change under 20 lines that touches none of `config/types.rs`, `crates/protocols/`, `main.rs`, `bindings/`, `crates/symphony/src/formats/registry.rs` or `crates/engine_zmq_client/src/protocol/` may skip it. Both paths end in `smg:contribute`.
+**Rule:** load the recipe for the subsystem before writing implementation code. Exception: a single-file change under 20 lines that touches none of `config/types.rs`, `crates/protocols/`, `model_gateway/src/cli/`, `bindings/`, `crates/symphony/src/formats/registry.rs` or `crates/engine_zmq_client/src/protocol/` may skip it. Both paths end in `smg:contribute`.
 
 ## Detection table
 

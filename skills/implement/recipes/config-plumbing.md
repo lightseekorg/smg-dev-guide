@@ -4,7 +4,6 @@ verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
 level: anchors
 watch:
   - model_gateway/src/config/
-  - model_gateway/src/main.rs
   - model_gateway/src/cli/
   - model_gateway/src/server.rs
   - bindings/python/src/lib.rs
@@ -19,7 +18,7 @@ exemplars:
 
 # Add a config field or CLI flag
 
-`RouterConfig` (`model_gateway/src/config/types.rs`) is assembled through the hand-written `RouterConfigBuilder` (`config/builder.rs`) in `CliArgs::to_router_config` (`main.rs`); `to_server_config` returns a `ServerConfig` literal that carries the whole `RouterConfig` nested. `RouterConfigBuilder::build()` runs `ConfigValidator` (`config/validation.rs`) for the CLI and the Python bindings alike. Python rebuilds the chain in `bindings/python/src/lib.rs` and exposes it in `router_args.py`.
+`RouterConfig` (`model_gateway/src/config/types.rs`) is assembled through the hand-written `RouterConfigBuilder` (`config/builder.rs`) in `CliArgs::to_router_config` (`model_gateway/src/cli/configure.rs`); `to_server_config`, beside it, returns a `ServerConfig` literal that carries the whole `RouterConfig` nested. The flags themselves are in `model_gateway/src/cli/mod.rs`. `RouterConfigBuilder::build()` runs `ConfigValidator` (`config/validation.rs`) for the CLI and the Python bindings alike. Python rebuilds the chain in `bindings/python/src/lib.rs` and exposes it in `router_args.py`.
 
 Not this recipe: a provider `RoutingMode` variant (@provider-api.md); a discovery provider's config (@discovery-provider.md); a flag the engine servicer owns (@engine-servicer.md).
 
@@ -31,7 +30,7 @@ Not this recipe: a provider `RoutingMode` variant (@provider-api.md); a discover
 | flag group | `ServingArgs` (listener), `WorkerArgs`, `RoutingArgs`, `DiscoveryArgs`, `ModelArgs`, `IntegrationArgs` | step 3 |
 | default and the disabling zero | `None`; `0` disables | steps 1, 3 |
 | invariants | range, cross-field | step 5 |
-| who reads it | `server::startup` (top-level `ServerConfig`) or a module (nested in `RouterConfig`) | step 4 |
+| who reads it | a module or a listener, through `RouterConfig` (the listener settings live there); or `server::startup`, off a server-only `ServerConfig` field | step 4 |
 | launcher and chart twins | `--max-connections` in `router_args.py`, Helm value | step 6 |
 
 ## Steps
@@ -49,15 +48,15 @@ Verify: `cargo build`
 
 ### 3. CLI flag
 
-File: `model_gateway/src/main.rs` — Do: add the `#[arg(long, value_parser = ..., help_heading = "...")]` field to the flattened group it belongs to (`CliArgs` flattens `RoutingArgs`, `WorkerArgs`, `DiscoveryArgs`, `ServingArgs`, `ModelArgs`, `IntegrationArgs`; the value is read as `self.serving.<field>`). Shared value parsers live in `model_gateway/src/cli/value.rs`; a flag-specific one may stay in `main.rs`. A rename keeps the old spelling with `visible_alias` (cf. `--cache-match-threshold`, test `alias_flags_parse_identically_to_canonical`).
+File: `model_gateway/src/cli/mod.rs` — Do: add the `#[arg(long, value_parser = ..., help_heading = "...")]` field to the flattened group it belongs to (`CliArgs` flattens `RoutingArgs`, `WorkerArgs`, `DiscoveryArgs`, `ServingArgs`, `ModelArgs`, `IntegrationArgs`; the value is read as `self.serving.<field>`). Shared value parsers live in `model_gateway/src/cli/value.rs`; a flag-specific one may stay in `cli/mod.rs`. A rename keeps the old spelling with `visible_alias` (cf. `--cache-match-threshold`, test `alias_flags_parse_identically_to_canonical`).
 Verify: `cargo build`
 Trap: no `value_parser` → an invalid value is accepted and crashes at runtime instead of parse time.
 
 ### 4. Wire both paths
 
-File: `model_gateway/src/main.rs` — Do: add `.<field>(self.<group>.<field>)` to the `RouterConfig::builder()` chain in `to_router_config`. A RouterConfig-only field needs nothing in `to_server_config`: it rides nested. A listener-level setting read by `server::startup` off `ServerConfig` (`host`, `port`, `max_connections`, timeouts, …) is a field on `pub struct ServerConfig` (`server.rs`) and is set in all three literals: `main.rs:to_server_config`, `bindings/python/src/lib.rs` (`Router::start`), and the `server.rs` test helper.
-Verify: a `<field>_flows_into_router_config` (or `_both_configs`) test in `main.rs` `mod tests` built on `cli_args_from(&[..])` (cf. `health_check_port_flows_into_both_configs`); `cargo test -p smg flows_into`
-Trap: a `ServerConfig`-level field wired only through the builder compiles and `server::startup` silently reads the default.
+File: `model_gateway/src/cli/configure.rs` — Do: add `.<field>(self.<group>.<field>)` to the `RouterConfig::builder()` chain in `to_router_config`. A `RouterConfig` field needs nothing in `to_server_config`: it rides nested. That holds for a listener setting too (`host`, `port`, the probe port, the body limit, the request timeout): `ServerConfig` reads those through `router_config` and holds no second copy. A server-only setting that `server::startup` reads (logging, the shutdown grace, the metrics endpoint) is a field on `pub struct ServerConfig` (`server.rs`): give it a default in `ServerConfig::minimal` and a value in every full literal, `to_server_config` and `bindings/python/src/lib.rs` (`Router::start`).
+Verify: a `<field>_flows_into_router_config` (or `_both_configs`) test in `cli/mod.rs` `mod tests` built on `cli_args_from(&[..])` (cf. `health_check_port_flows_into_the_router_config`); `cargo test -p smg --lib flows_into`
+Trap: a listener setting copied onto `ServerConfig` is a second copy that drifts: the validator checks the one on `RouterConfig` and the listener binds the other. The doc comment of `router_config` in `server.rs` tells of the fault that removed the copies.
 
 ### 5. Validation
 
@@ -78,7 +77,7 @@ Verify: `cd bindings/python && pytest -q tests/test_helm_chart_args.py tests/tes
 
 ### 8. Tests
 
-File: `model_gateway/src/config/types.rs` `mod tests` — Do: a `serde_json` round-trip with and without the field (cf. `test_health_check_port_serde_roundtrip_and_backward_compat`). File: `model_gateway/tests/` — Do: a `*_startup_test.rs` for a listener-level setting. Update full struct literals of a changed struct: `DiscoveryConfig` is an enum whose `Kubernetes(..)` literal appears in `main.rs:to_router_config` and `bindings/python/src/lib.rs`; `ServerConfig` has the three literals from step 4; `RouterConfig` test literals are `..Default::default()` spreads.
+File: `model_gateway/src/config/types.rs` `mod tests` — Do: a `serde_json` round-trip with and without the field (cf. `test_health_check_port_serde_roundtrip_and_backward_compat`). File: `model_gateway/tests/` — Do: a `*_startup_test.rs` for a listener-level setting. Update full struct literals of a changed struct: `DiscoveryConfig` is an enum whose `Kubernetes(..)` literal appears in `cli/configure.rs` (`discovery_config`) and `bindings/python/src/lib.rs`; `ServerConfig` has the full literals of step 4, and a test starts from `ServerConfig::minimal`; `RouterConfig` test literals are `..Default::default()` spreads.
 Verify: `cargo test -p smg`
 
 ### 9. Gate
@@ -88,6 +87,6 @@ Run `smg:contribute`.
 ## Rules
 
 - The Go SDK (`bindings/golang/`) carries no `RouterConfig` surface; skip it.
-- A rename keeps the field's name and adds the new spelling as a `visible_alias` (step 3; `--cache-match-threshold` beside `--cache-threshold`). A removed flag goes outright, with a test that a launch line still carrying it is refused at parse time as an unknown argument, not accepted and ignored (`removed_kv_index_flags_are_refused_at_parse_time` in `main.rs`: `--kv-index`, `--kv-indexer-ttl-secs` and `--kv-indexer-max-entries`). A setting that does nothing beside another is a start-up warning, not a refusal (`dp_minimum_tokens_scheduler_scope_warning` in `config/validation.rs`, logged by `server::startup`).
+- A rename keeps the field's name and adds the new spelling as a `visible_alias` (step 3; `--cache-match-threshold` beside `--cache-threshold`). A removed flag goes outright, with a test that a launch line still carrying it is refused at parse time as an unknown argument, not accepted and ignored (`removed_kv_index_flags_are_refused_at_parse_time` in `cli/mod.rs`: `--kv-index`, `--kv-indexer-ttl-secs` and `--kv-indexer-max-entries`). A setting that does nothing beside another is a start-up warning, not a refusal (`dp_minimum_tokens_scheduler_scope_warning` in `config/validation.rs`, logged by `server::startup`).
 - Parse at the boundary, store typed; a `String` re-parsed on every request is a smell.
 - `--help` is grouped by `help_heading`; a flag without one lands in the unsorted tail.

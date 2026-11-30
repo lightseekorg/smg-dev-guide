@@ -37,7 +37,7 @@ Not this recipe:
 
 ### 1. Implement the processor
 
-File: `crates/multimodal/src/vision/processors/<model>.rs` — Do: implement `VisionPreProcessor`: `default_mean` / `default_std`; `preprocess(&self, images: &[DynamicImage]) -> Result<PreprocessedEncoderInputs, TransformError>` (resize and normalize with `vision/transforms.rs`, then `PreprocessedEncoderInputs::new(encoder_input, feature_token_counts, item_sizes)` — `new` takes any array through `From<Array<f32, D>> for EncoderInput`, so 4D `[B,C,H,W]` and 5D like Phi3's `[B,num_crops+1,C,H,W]` share one constructor; side tensors go in with `.with_extra(key, ModelSpecificValue)`); `calculate_num_tokens(&self, width, height) -> Result<usize, TransformError>`; `model_name`. Take sizes from the HF config the spec hands you (`PreProcessorConfig::get_target_size`, `get_patch_size`), as `Phi3VisionProcessor::with_normalization_of` does. Video needs `preprocess_video` / `preprocess_video_rgb`, whose defaults return `TransformError::ShapeError`.
+File: `crates/multimodal/src/vision/processors/<model>.rs` — Do: implement `VisionPreProcessor`: `default_mean` / `default_std`; `preprocess(&self, images: &[DynamicImage]) -> Result<PreprocessedEncoderInputs, TransformError>` (resize and normalize with `vision/transforms.rs`, then `PreprocessedEncoderInputs::new(encoder_input, feature_token_counts, item_sizes)` — `new` takes any array through `From<Array<f32, D>> for EncoderInput`, so 4D `[B,C,H,W]` and 5D like Phi3's `[B,num_crops+1,C,H,W]` share one constructor; side tensors go in with `.with_extra(key, ModelSpecificValue)`); `calculate_num_tokens(&self, width, height) -> Result<usize, TransformError>`; `model_name`. Take sizes from the HF config the spec hands you (`PreProcessorConfig::get_target_size`, `get_patch_size`), as `Phi3VisionProcessor::from_preprocessor_config` does. Video needs `preprocess_video` / `preprocess_video_rgb`, whose defaults return `TransformError::ShapeError`.
 Verify: `cargo test -p llm-multimodal vision::processors::<model>` → the module's unit tests pass.
 Trap: mean, std or patch size hardcoded in `preprocess` compiles, and the model's `preprocessor_config.json` is then ignored without a warning.
 
@@ -45,7 +45,7 @@ Trap: mean, std or patch size hardcoded in `preprocess` compiles, and the model'
 
 File: `crates/multimodal/src/vision/processors/mod.rs` — Do: add `pub mod <model>;` and `pub use <model>::<Model>Processor;`. There is no processor registry: the spec's `vision_processor()` (or `audio_processor()`) constructs it.
 Verify: `cargo check -p llm-multimodal`
-Trap: a processor nobody constructs is dead code that compiles — `Phi4VisionProcessor` and `PixtralProcessor` ship with no spec and no prompt-expansion contract.
+Trap: a processor nobody constructs is dead code that compiles — SMG dropped the Phi4 image processor that no family built (ce24cc35).
 
 ### 3. Implement the spec
 

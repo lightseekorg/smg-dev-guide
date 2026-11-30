@@ -18,7 +18,7 @@ The priority admission scheduler (`model_gateway/src/middleware/scheduler/`, pac
 
 Not this recipe:
 - A fifth class: `Class` is indexed `class as usize` into four-element arrays (`class_queues`, `SchedulerSettings.classes`) and packed into an `AtomicU64` slot count.
-- Prefill admission (`worker/prefill_admission.rs`), which `config/validation.rs` refuses to combine with `--priority-scheduler-enabled`; tenant rate limits (`rate-limit-feature`).
+- Prefill admission (`model_gateway/src/routers/common/prefill_admission.rs`), which `config/validation.rs` refuses to combine with `--priority-scheduler-enabled`; tenant rate limits (`rate-limit-feature`).
 
 ## Inputs
 
@@ -34,7 +34,7 @@ Not this recipe:
 
 ### 1. Enable and configure via CLI
 
-File: none — the flags are `CliArgs` fields under the `Priority Scheduler` `help_heading` in `model_gateway/src/main.rs`, parsed into `RouterConfig` (`config/types.rs`): `--priority-scheduler-enabled`, `--priority-scheduler-config /etc/smg/scheduler.yaml`, `--priority-scheduler-default-max-class default`, `--priority-scheduler-tenant-metric-top-n 32`. These four are the only knobs outside the YAML (`SchedulerSettings::from_cli_and_yaml`; fields `enabled`, `default_max_class`, `tenant_metric_top_n`); `--priority-scheduler-config` is optional, and an absent or empty file leaves every class on `ClassConfig::default_for`.
+File: none — the flags are `CliArgs` fields under the `Priority Scheduler` `help_heading` in `model_gateway/src/cli/mod.rs`, parsed into `RouterConfig` (`config/types.rs`): `--priority-scheduler-enabled`, `--priority-scheduler-config /etc/smg/scheduler.yaml`, `--priority-scheduler-default-max-class default`, `--priority-scheduler-tenant-metric-top-n 32`. These four are the only knobs outside the YAML (`SchedulerSettings::from_cli_and_yaml`; fields `enabled`, `default_max_class`, `tenant_metric_top_n`); `--priority-scheduler-config` is optional, and an absent or empty file leaves every class on `ClassConfig::default_for`.
 Verify: `cargo run -p smg --bin smg -- --help | rg priority-scheduler` (`--bin smg` is required: the package declares two bins, `smg` and `amg`, and no `default-run`).
 Trap: `--max-concurrent-requests` only seeds the `WorkerCapacity` tier-4 fallback (`state.rs::try_build_priority`, `CapacityTrackerSettings`); capacity is read live from the fleet. `--priority-scheduler-config` without `--priority-scheduler-enabled` is a start-up warning, not an error.
 

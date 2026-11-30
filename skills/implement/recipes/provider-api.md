@@ -24,7 +24,7 @@ Not this recipe: (1) and (2) above; a `RoutingMode` knob end to end (@config-plu
 | Input | Example | Used in |
 |---|---|---|
 | OpenAI-compatible vendor or new wire protocol | xAI (compatible) vs Anthropic (own protocol) | A or B |
-| `ProviderType` | `Custom("vendor")` or a new variant (`crates/protocols/src/worker.rs`) | A2, B4 |
+| `ProviderType` | `Custom("vendor")` or a new variant (`crates/worker/src/worker.rs`) | A2, B4 |
 | request quirks | strip SGLang-only fields, rewrite Responses input items | A1 |
 | features | `openai` / `anthropic` / `gemini` in `crates/external_router/Cargo.toml`; `provider-*` in `model_gateway/Cargo.toml` | B3 |
 
@@ -59,7 +59,7 @@ Trap: provider code outside its feature breaks the `self-hosted` and `anthropic-
 
 ### B4. Router family: config
 
-File: `model_gateway/src/config/types.rs` — Do: a `RoutingMode` variant (patch `worker_count`, `mode_type`, `validate_mode` / `validate_discovery` in `config/validation.rs`: provider modes are HTTP-only and reject discovery); a `Backend` value in `main.rs` and its `to_router_config` branch; a `ProviderType` variant covered by `serves` (@config-plumbing.md). The launcher mirrors the backend value: `BackendType` in `bindings/python/src/lib.rs` and the `--backend` choices in `bindings/python/src/smg/router_args.py` (@bindings-update.md).
+File: `model_gateway/src/config/types.rs` — Do: a `RoutingMode` variant (patch `worker_count`, `mode_type`, `validate_mode` / `validate_discovery` in `config/validation.rs`: provider modes are HTTP-only and reject discovery); a `Backend` value in `cli/mod.rs` and its `to_router_config` branch in `cli/configure.rs`; a `ProviderType` variant covered by `serves` (@config-plumbing.md). The launcher mirrors the backend value: `BackendType` in `bindings/python/src/lib.rs` and the `--backend` choices in `bindings/python/src/smg/router_args.py` (@bindings-update.md).
 Verify: `cargo check -p smg --features provider-<family> && cd bindings/python && pytest -q tests/test_cli_parity.py`
 
 ### B5. Routes

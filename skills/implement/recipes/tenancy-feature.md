@@ -67,7 +67,7 @@ Trap: a branch placed after the IP fallback is unreachable for any client with a
 
 ### B3. Config for a gated or named source
 
-File: `model_gateway/src/config/types.rs` — Do: add a `#[serde(default)]` field to `TenantResolutionConfig { trust_tenant_header, tenant_header_name }` (flags `--trust-tenant-header`, `--tenant-header-name` in `main.rs`), plumb it per @config-plumbing.md, read it in `TenantResolutionState::from_config` and validate in `config/validation.rs::validate_tenant_resolution`.
+File: `model_gateway/src/config/types.rs` — Do: add a `#[serde(default)]` field to `TenantResolutionConfig { trust_tenant_header, tenant_header_name }` (flags `--trust-tenant-header`, `--tenant-header-name` in `cli/mod.rs`), plumb it per @config-plumbing.md, read it in `TenantResolutionState::from_config` and validate in `config/validation.rs::validate_tenant_resolution`.
 Verify: `cargo test -p smg config::validation tenant`
 
 ### Gate

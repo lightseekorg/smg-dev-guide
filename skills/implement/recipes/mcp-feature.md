@@ -15,7 +15,7 @@ exemplars:
 
 Not this recipe:
 - Builtin tools: `BuiltinToolType` (`core/config.rs`: `WebSearchPreview | CodeInterpreter | FileSearch | ImageGeneration`, the `image_generation` builtin). A server with a `builtin_type` is filtered out of the visible tool list and routed as a builtin (`core/session.rs`, `is_builtin_tool`, `mcp_servers`); a new variant extends `BuiltinToolType::all()`, whose `_exhaustive` closure makes the compiler flag every site.
-- The inventory refresh (`spawn_refresh_handler`, `load_server_inventory`; 98d6aea7 keeps a server's tools when its listing fails and clears each kind only after its own listing succeeded — `clear_server_tool_entries`, `clear_server_prompts`, `clear_server_resources`).
+- The inventory refresh (`spawn_refresh_handler`; 98d6aea7 keeps a server's tools when its listing fails and clears each kind only after its own listing succeeded, and 54ffb7bf swaps the tools in place — `swap_server_tools`, `clear_server_prompts`, `clear_server_resources`).
 
 ## Inputs
 
