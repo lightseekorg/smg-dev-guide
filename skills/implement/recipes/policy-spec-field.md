@@ -18,7 +18,7 @@ exemplars:
 # Add or build a field of the policy spec
 
 A *policy spec* is the one versioned document Grand Central decides under: `PolicySpec` in `crates/grand_central/src/document/spec.rs`.
-Its top-level fields are the view, the index, the signals, the plugins, the profiles, the plans, the bindings and the explain rate (`crates/grand_central/docs/policy-spec.md`).
+Its top-level fields are `apiVersion`, `generation`, the view, the index, the signals, the plugins, the profiles, the plans, the bindings and the explain rate (`crates/grand_central/docs/policy-spec.md`).
 The validator (`crates/grand_central/src/document/spec/validate.rs`) makes an engine of a spec and names what it refuses by its path.
 Most changes build a field the spec reserves already: it reads, its shape is checked, and it is refused as not in this build.
 
@@ -41,7 +41,7 @@ Not this recipe:
 
 ### 1. Put the field on its type
 
-File: `crates/grand_central/src/document/spec.rs` — Do: the field on its record, with a doc comment written for the author of a spec. Each record carries `deny_unknown_fields` and `non_exhaustive`, and an optional field is skipped while it is unset (`skip_serializing_if`). A reserved field stands already: bring its doc comment up to what the build now does.
+File: `crates/grand_central/src/document/spec.rs` — Do: the field on its record, with a doc comment written for the author of a spec. Each record below `PolicySpec` carries `deny_unknown_fields` and `non_exhaustive`, and an optional field is skipped while it is unset (`skip_serializing_if`). A reserved field stands already: bring its doc comment up to what the build now does.
 
 Verify: `cargo check -p smg-grand-central`
 
