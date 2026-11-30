@@ -28,7 +28,7 @@ The `hooks` row runs SMG's hooks over every file, the unit-test layout hook amon
 ## What CI and the review bots add
 
 - CI's `rust-tests` runs each gateway integration shard a second time, with Grand Central placing the requests. The gate does not, so a gateway integration test must pass both ways.
-- To run that second pass, or the layout hook, alone: `SMG_TEST_GRAND_CENTRAL=on cargo test -p smg --test <binary>` (the test harness reads `SMG_TEST_GRAND_CENTRAL`) and `python3 scripts/check_unit_test_layout.py` (the hook `unit-test-layout`, one line a fault). <!-- anchor-ignore -->
+- To run that second pass, or the layout hook, alone: `SMG_TEST_GRAND_CENTRAL=on cargo test -p smg --test <binary>` (the test harness reads `SMG_TEST_GRAND_CENTRAL`) and `python3 scripts/check_unit_test_layout.py` (the hook `unit-test-layout`, one line a fault).
 - Two review bots, Claude and Codex, review every pull request that a user with write access opens from a branch of the repository, drafts included. A pull request from a fork gets neither.
 - Each bot requests changes when it finds something 🔴 Important, and a later push that settles the findings lifts the request. `@claude review` or `@codex review` in a comment asks for a full review (`REVIEW.md`, "Bots").
 

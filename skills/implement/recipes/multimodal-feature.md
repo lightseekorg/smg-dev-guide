@@ -1,6 +1,6 @@
 ---
 recipe: multimodal-feature
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/multimodal/src/

@@ -14,7 +14,7 @@ Works with **Claude Code** (as a plugin, with hooks and subagents), and with **C
 | `smg:learn` | record a lesson (stale path, missing step, unpredicted CI failure) as an issue the next sync promotes | |
 | `smg:sync` | maintainers: resync the guide against SMG HEAD (drift, coverage, digest, lessons → PR) | |
 
-Verified against SMG `176ce3ae` (v1.13.0): 3,000+ anchors, 0 broken ([`smg-ref.json`](smg-ref.json)). Every recipe carries its own `verified` commit, `level`, `watch` paths and `exemplars`.
+Verified against SMG `c75b44de` (v1.16.0-dev): 5,000+ anchors, 0 broken ([`smg-ref.json`](smg-ref.json)). Every recipe carries its own `verified` commit, `level`, `watch` paths and `exemplars`.
 
 ## How the guide stays true
 
