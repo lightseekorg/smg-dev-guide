@@ -84,7 +84,8 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 
 ## Tests
 
-- Where a unit test goes depends on the package (`CONTRIBUTING.md`:100-106; the rule and its checker are in `structure.md`). One that holds a `tests/unit` folder keeps none under `src`. One without it keeps them in a `#[cfg(test)] mod tests` block at the bottom of the file (code-style.md:146-184, 324).
+- Where a unit test goes depends on the package (`CONTRIBUTING.md`:100-106; the rule and its checker are in `structure.md`). One that holds a `tests/unit` folder keeps none under `src`, or in mid-move (`tests/unit/MOVING.md`) only those that have not moved yet.
+- A package without that folder keeps its unit tests in a `#[cfg(test)] mod tests` block at the bottom of the file (code-style.md:146-184, 324).
 - Integration tests under `model_gateway/tests/` group cases in nested modules named `*_tests` (`model_gateway/tests/routing/load_balancing_test.rs`; code-style.md:324-343).
 - A test name is a sentence: subject, verb, outcome, and the condition when it matters. 75 % of 10,606 Rust test functions carry no `test_` prefix; the prefix is the older form (`model_gateway/src/policies/round_robin.rs`:261; code-style.md:347-363, where "test1" is the counter-example).
   - `a_connection_that_sends_nothing_is_closed_at_the_header_read_timeout` (`model_gateway/src/server/connection_timeouts.rs`:787)
