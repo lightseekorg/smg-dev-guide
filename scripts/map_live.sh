@@ -50,11 +50,12 @@ echo "- top-level files: $(cd "$root/model_gateway/src" && ls *.rs 2>/dev/null |
 echo "- routers/: $(ls "$root/model_gateway/src/routers" 2>/dev/null | tr '\n' ' ')"
 echo "- endpoints/: $(ls "$root/model_gateway/src/endpoints" 2>/dev/null | tr '\n' ' ')"
 echo "- middleware/: $(ls "$root/model_gateway/src/middleware" 2>/dev/null | tr '\n' ' ')"
-echo "- service_discovery/: $(ls "$root/model_gateway/src/service_discovery" 2>/dev/null | tr '\n' ' ')"
+[ -d "$root/crates/service_discovery/src" ] && echo "- service discovery (crates/service_discovery/src/, the gateway hosts it in discovery_host.rs): $(ls "$root/crates/service_discovery/src" 2>/dev/null | tr '\n' ' ')"
 echo
 echo "### Routing policies (model_gateway/src/policies)"
 echo
-pols="$(cd "$root/model_gateway/src/policies" 2>/dev/null && ls *.rs | sed 's/\.rs$//' | grep -vE '^(mod|factory|registry|utils|test_support)$' | tr '\n' ' ')"
+# A policy's file holds the trait's impl; the folder also holds helpers and recorded rows.
+pols="$(cd "$root/model_gateway/src/policies" 2>/dev/null && grep -lE '^impl LoadBalancingPolicy for ' *.rs 2>/dev/null | sed 's/\.rs$//' | grep -vE '^(mod|factory|registry|utils|test_support)$' | tr '\n' ' ')"
 echo "- ${pols:-?}"
 echo "- policy sub-modules: $(cd "$root/model_gateway/src/policies" 2>/dev/null && ls -d */ 2>/dev/null | tr -d '/' | tr '\n' ' ')"
 echo
