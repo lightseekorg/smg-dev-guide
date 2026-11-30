@@ -6,16 +6,16 @@
   "verified_by": "resync at level anchors: every broken anchor re-pointed against the files of the commit, no recipe re-walked against a new exemplar; the craft references re-read where a file moved",
   "anchors": {
     "note": "from scripts/check_anchors.py --format json at the verified commit",
-    "checked": 5555,
+    "checked": 6021,
     "by_kind": {
-      "path": 1852,
-      "literal": 306,
-      "flag": 183,
-      "symbol": 3066,
+      "path": 2265,
+      "literal": 332,
+      "flag": 187,
+      "symbol": 3089,
       "watch": 148
     },
     "broken": 0,
-    "ignored": 28
+    "ignored": 29
   },
   "history": [
     {
@@ -34,7 +34,7 @@
   "coverage": {
     "note": "from scripts/check_coverage.py at the verified commit",
     "recipes": 30,
-    "gaps": 15,
+    "gaps": 11,
     "exemplar_window_since": "2026-08-20"
   }
 }
