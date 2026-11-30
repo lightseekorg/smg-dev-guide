@@ -43,7 +43,7 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 | `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `checklists/parsers.md` | `rust-lint`, `rust-tests` |
 | `crates/tokenizer/`, `model_gateway/src/workflow/tokenizer_registration.rs`, `model_gateway/src/endpoints/tokenize/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `benchmark-tokenizer` |
 | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/policies/kv_index/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmark-radix-tree`, `radix-tree-fuzz` |
-| `crates/grpc_client/`, `model_gateway/src/routers/grpc/client.rs` | `checklists/routing.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check` |
+| `crates/grpc_client/`, `crates/worker/proto/`, `model_gateway/src/routers/grpc/client.rs` | `checklists/routing.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check` |
 | `crates/engine_zmq_client/`, `crates/engine_zmq_adapter/`, `model_gateway/src/routers/grpc/zmq_client.rs`, `model_gateway/src/routers/grpc/backend_client.rs` | `checklists/zmq.md`, `checklists/routing.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat-zmq`, `e2e-2gpu-chat-zmq-dp` |
 | `crates/engine_servicer/`, `grpc_servicer/` | `checklists/zmq.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-python-servicer` |
 | `crates/external_router/`, `model_gateway/src/routers/external.rs`, `model_gateway/src/routers/provider_support.rs` | `checklists/provider-routers.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-vendor` |

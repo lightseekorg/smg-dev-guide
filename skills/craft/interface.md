@@ -1,6 +1,6 @@
 # Interface design in SMG: flags, launcher, metrics, errors
 
-How SMG shapes what an operator touches: the clap command line in `model_gateway/src/main.rs`, its mirrors in the Python launcher and the Helm chart, the start-up records, the probes, the metric and log names, and the error bodies.
+How SMG shapes what an operator touches: the clap command line in `model_gateway/src/cli/mod.rs`, its mirrors in the Python launcher and the Helm chart, the start-up records, the probes, the metric and log names, and the error bodies.
 Every rule below is read from SMG `176ce3ae` (v1.13.0); `L` ranges are line numbers at that commit, and a bare sha is a commit in its history since 2026-08-20.
 Since that commit the command line has left `main.rs`: the flags and their tests are in `model_gateway/src/cli/mod.rs`, the two conversions in `model_gateway/src/cli/configure.rs`. Find a bare `L` range by the name beside it. The probes bullet was re-read at `c75b44de`, and its `L` ranges are that commit's.
 

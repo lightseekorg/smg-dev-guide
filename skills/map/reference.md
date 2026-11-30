@@ -25,7 +25,7 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 | Legacy parsers | `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `ToolParser`, `ReasoningParser`, `ParserFactory` |
 | Tokenizer | `crates/tokenizer/`, `model_gateway/src/workflow/tokenizer_registration.rs`, `model_gateway/src/endpoints/tokenize/` | `Tokenizer`, `TokenizerRegistry`, `StopSequenceDecoder` |
 | KV-cache index | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/policies/kv_index/` | `StringTree`, `TokenTree`, `ChainIndex`, `ShardedChainIndex`, `ReferenceIndexer` |
-| gRPC engine clients | `crates/grpc_client/`, `model_gateway/src/routers/grpc/client.rs` | `GrpcClient`, `TraceInjector` |
+| gRPC engine clients | `crates/grpc_client/`, `crates/worker/proto/`, `model_gateway/src/routers/grpc/client.rs` | `GrpcClient`, `TraceInjector` |
 | ZMQ direct backend | `crates/engine_zmq_client/`, `crates/engine_zmq_adapter/`, `model_gateway/src/routers/grpc/zmq_client.rs`, `model_gateway/src/routers/grpc/backend_client.rs` | `ZmqEngineClient`, `ZmqDialect`, `BackendClient` |
 | Engine servicers | `crates/engine_servicer/`, `grpc_servicer/` |  |
 | Third-party provider routers | `crates/external_router/`, `model_gateway/src/routers/external.rs`, `model_gateway/src/routers/provider_support.rs` | `ExternalRouter`, `ExternalRouterSpec`, `ExternalContext` |
@@ -70,7 +70,7 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `cargo-audit` | pr-test-rust.yml: advisory audit |
 | `rust-aarch64` | pr-test-rust.yml: cross-build |
 | `benchmarks` | pr-test-rust.yml: genai-bench against mock workers, all policies; only in a manual run that sets the workflow's benchmarks input |
-| `e2e-1gpu-chat` | pr-test-rust.yml: chat suite per engine on one GPU, under the default parser (Symphony) and the default servicer (crates/engine_servicer) |
+| `e2e-1gpu-chat` | pr-test-rust.yml: chat suite per engine on one GPU, under the default parser (Symphony) and each launcher's default servicer: the Rust one (crates/engine_servicer), TensorRT-LLM's launcher excepted |
 | `e2e-1gpu-chat-python-servicer` | pr-test-rust.yml: the chat cases against the deprecated Python gRPC servicer |
 | `e2e-1gpu-chat-mm-worker` | pr-test-rust.yml: multimodal worker chat |
 | `e2e-1gpu-chat-zmq` | pr-test-rust.yml: single-worker chat replayed over ipc:// |

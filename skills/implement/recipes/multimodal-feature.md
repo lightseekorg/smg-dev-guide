@@ -55,8 +55,8 @@ File: `crates/multimodal/src/registry/<model>.rs` — Do: implement `ModelProces
 fn vision_processor(&self, _cfg: &Value, pre: &PreProcessorConfig, modality: Modality)
     -> RegistryResult<Box<dyn VisionPreProcessor>> {
     match modality {
-        Modality::Image => Ok(Box::new(<Model>Processor::new().with_normalization_of(pre))),
-        _ => Err(ModelRegistryError::UnsupportedModality { spec: self.name(), modality }),
+        Modality::Image => Ok(Box::new(<Model>Processor::from_preprocessor_config(pre))),
+        _ => Err(ModelRegistryError::unsupported(self.name(), modality)),
     }
 }
 fn prompt_replacements(&self, m: &ModelMetadata, p: &PreprocessedEncoderInputs)
