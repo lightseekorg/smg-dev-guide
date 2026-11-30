@@ -45,7 +45,7 @@ Trap: mean, std or patch size hardcoded in `preprocess` compiles, and the model'
 
 File: `crates/multimodal/src/vision/processors/mod.rs` — Do: add `pub mod <model>;` and `pub use <model>::<Model>Processor;`. There is no processor registry: the spec's `vision_processor()` (or `audio_processor()`) constructs it.
 Verify: `cargo check -p llm-multimodal`
-Trap: a processor nobody constructs is dead code that compiles — SMG dropped the Phi4 image processor that no family built (ce24cc35).
+Trap: a processor nobody constructs compiles and serves no model.
 
 ### 3. Implement the spec
 
