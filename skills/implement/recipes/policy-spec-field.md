@@ -59,7 +59,7 @@ Trap: a shape error outranks a note. `Deferred` keeps the first thing the build 
 
 File: `crates/grand_central/src/engine/framework/request_match.rs` (the file of the part that reads the field) — Do: the validator turns the field into the form the engine reads, and a decision reads that form alone. For a binding's match, `check_matcher` answers a `RequestMatch` and `Engine::match_requests` takes the list. A fact the host must feed for the field gets its flag in `Needs`, which a host reads at apply and never per request.
 
-Verify: `cargo test -p smg-grand-central --lib engine::framework::`
+Verify: `cargo test -p smg-grand-central --lib engine::`
 
 Trap: a host may leave out a fact that no flag of `Needs` declares. A stage that read the prompt's size undeclared would place every request as an empty one, with no error (the doc comment of `prompt_size`).
 
@@ -91,7 +91,7 @@ Trap: the gateway lists every flag under the `Routing Policy` and `PD Disaggrega
 
 File: `crates/grand_central/tests/unit/document/spec/tests.rs` — Do: the field's bad shapes are refused at their paths (`bad_field`), and a spec that states it validates. Each thing still refused is named by its path and words (`not_in_build`). The engine's cases stand under `crates/grand_central/tests/unit/engine/`, beside the part that reads the built form. The layout: @unit-test.md.
 
-Verify: `cargo test -p smg-grand-central --lib document::spec::`, `cargo test -p smg-grand-central --lib engine::framework::` and `cargo test -p smg-grand-central --test document`
+Verify: `cargo test -p smg-grand-central --lib document::spec::`, `cargo test -p smg-grand-central --lib engine::` and `cargo test -p smg-grand-central --test document`
 
 Trap: two lists name the corpus items this build still refuses, each with the validator's words: `NOT_IN_BUILD` in `crates/grand_central/tests/document/corpus.rs` and in the gateway's test file of step 6. Both fail once an item validates or the words change.
 
