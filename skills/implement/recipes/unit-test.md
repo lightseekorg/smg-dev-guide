@@ -45,7 +45,7 @@ Verify: `ls model_gateway/tests/unit/MOVING.md` → the gateway is in mid-move w
 
 File: the file that the source file's pointer names — Do: read the source file's pointer, most often its last three lines: `#[cfg(test)]`, `#[path = "..."]` and `mod tests;`. Add the case to the file the path names. A path that ends in `tests/mod.rs` names a folder with one file a topic. There the case goes into its topic's file, and a new topic is a new file with its `mod` line in `tests/mod.rs`.
 
-Verify: `cargo test -p smg-grand-central --lib a_temperature_of_zero_picks_as_the_best_picker_does` → the case runs and passes.
+Verify: `cargo test -p <package> --lib <case name>` → `running 1 test` and the case's `ok`. A name that matches no case passes too, with `running 0 tests`.
 
 Trap: a file under `tests/unit` that no pointer and no `mod` line names is compiled by nobody. Its cases run nowhere, and the test run stays green. The hook faults it.
 
