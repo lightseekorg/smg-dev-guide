@@ -40,6 +40,8 @@ Not this recipe:
 
 ## Steps
 
+A preset made of stages the catalog holds already needs steps 7 and 8 alone.
+
 ### 1. Write the stage
 
 File: `crates/grand_central/src/stages/pickers.rs` (or `filters.rs`, `scorers.rs`) — Do: a type that implements `Picker`, `Filter` or `Scorer` (`crates/grand_central/src/engine/framework.rs`). Its `name()` answers the name of step 2, and its `needs()` declares what it reads. A stage written for one policy stands in that policy's file under `crates/grand_central/src/policies/` instead. A stage that keeps state hears what became of its decisions through `Lifecycle` (`crates/grand_central/src/stages/lifecycle.rs`). Export the type in `crates/grand_central/src/stages/mod.rs`.
@@ -84,17 +86,19 @@ Trap: the same test holds each page to bounds of prose (`SENTENCE_WORDS`, `PARAG
 
 ### 6. Test it
 
-File: `crates/grand_central/tests/unit/stages/pickers/tests.rs`, `crates/grand_central/tests/unit/document/spec/tests.rs` — Do: the stage's own cases, then the spec's: an entry that names the stage validates, and a bad parameter is refused at its path. The crate keeps no unit test under `src`: @unit-test.md.
+File: `crates/grand_central/tests/unit/stages/pickers/tests.rs`, `crates/grand_central/tests/unit/document/spec/tests.rs` — Do: the stage's own cases, then the spec's: an entry that names the stage validates, and a bad parameter is refused at its path. A filter, a scorer and a policy's stage each have a test file of their own. The crate keeps no unit test under `src`: @unit-test.md.
 
-Verify: `cargo test -p smg-grand-central --lib stages::pickers::` and `cargo test -p smg-grand-central --test allocation_pins`
+Verify: `cargo test -p smg-grand-central --lib stages::` (`policies::` for a stage in a policy's file), `cargo test -p smg-grand-central --lib document::spec::` and `cargo test -p smg-grand-central --test allocation_pins`
 
 Trap: a scorer or a picker allocates nothing per decision (the head of `crates/grand_central/src/lib.rs`). A `Vec` built inside the pass compiles. `allocation_pins.rs` pins the decisions it lists at zero, every preset's among them.
 
 ### 7. A preset, for a new named policy
 
-File: `crates/grand_central/src/policies/<name>.rs`, `crates/grand_central/src/document/spec/presets.rs` — Do: a `profile()` in a file of `policies` that starts with the three filters of `standard_filters`. Then the name in `PRESETS` and its arm in `PolicySpec::preset`. On the pages: a row in the README's preset table. In `crates/grand_central/docs/presets.md`: a row in the table of scorers and pickers, and the whole spec under its `preset` mark.
+File: `crates/grand_central/src/policies/<name>.rs`, `crates/grand_central/src/document/spec/presets.rs` — Do: a `profile()` in a file of `policies` that starts with the three filters of `standard_filters`. Then the name in `PRESETS` and its arm in `PolicySpec::preset`.
 
-Verify: `cargo test -p smg-grand-central --test readme` and `cargo test -p smg --lib cli::configure`
+File: `crates/grand_central/README.md`, `crates/grand_central/docs/presets.md` — Do: both pages name the presets in the order of `PRESETS`. The README gets a row in its preset table. The presets' page gets a row in its table of scorers and pickers, and the whole spec under its `preset` mark with no `generation` line. That spec raises `PRESETS_DOCUMENTS` in `crates/grand_central/tests/readme.rs` by one.
+
+Verify: `cargo test -p smg-grand-central --test readme`, `cargo test -p smg-grand-central --test allocation_pins` and `cargo test -p smg --lib cli::configure`
 
 Trap: the gateway reads every name of `PRESETS` as a `--policy` value (`each_policy_name_on_a_bare_command_line_is_its_preset`). A preset with no gateway policy of its name fails the gateway's tests, not the crate's.
 
