@@ -1,6 +1,6 @@
 ---
 recipe: observability-feature
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - model_gateway/src/observability/
@@ -53,7 +53,7 @@ Trap: `intern_string(&model_id)` or any raw client input is an unbounded memory 
 
 ### 4. Register at zero and test the scrape
 
-File: `model_gateway/src/observability/metrics/tests.rs` — Do: a family that must be visible before its first event is initialised to zero in `init_startup_series` (`metrics.rs`; `tests/metrics_eager_registration_test.rs` scrapes it through `start_metrics_server`), a per-table one in `regular/symphony/telemetry.rs::init_table_series` (called from `create_worker.rs` once the worker is registered; `server.rs` calls that module's `init_startup_series`). Add a render test with `test_support::render_with_recorder` asserting the rendered lines (cf. `encode_path_activity_registers_every_path_and_reason_on_scrape`, `record_engine_load_sets_core_gauges_per_dp_rank`).
+File: `model_gateway/tests/unit/observability/metrics/tests.rs` — Do: a family that must be visible before its first event is initialised to zero in `init_startup_series` (`metrics.rs`; `tests/metrics_eager_registration_test.rs` scrapes it through `start_metrics_server`), a per-table one in `regular/symphony/telemetry.rs::init_table_series` (called from the gateway's `workflow/steps/shared/register.rs` once the worker is registered; `server.rs` calls that module's `init_startup_series`). Add a render test with `test_support::render_with_recorder` (the gateway's `tests/unit/observability/metrics/test_support.rs` re-exports the worker crate's) asserting the rendered lines (cf. `encode_path_activity_registers_every_path_and_reason_on_scrape`, `record_engine_load_sets_core_gauges_per_dp_rank`).
 Verify: `cargo test -p smg --test metrics_eager_registration_test` and `cargo test -p smg observability::metrics::tests`.
 Trap: a counter first created on its first event is absent from every earlier scrape, so `rate()` and alerts on it start late.
 
@@ -64,7 +64,7 @@ Verify: `cargo check -p smg` → an undeclared field is a runtime no-op, so chec
 
 ### 6. Log through `tracing`
 
-File: `model_gateway/src/observability/logging.rs` — Do: `info!(worker_url = %url, model_id = %id, "Worker registered")`, `warn!(error = %e, "Health check failed")`; never `println!`/`eprintln!` (`print_stdout`/`print_stderr` are `warn` in the workspace `Cargo.toml`). Probe routes (`/health`, `/readiness`, `/liveness`) call `health.rs::mark_probe`, which attaches the `ProbeResponse` marker so `ResponseLogger` (`middleware/logging.rs`) logs them at DEBUG. Targets are module paths under the `smg` crate, and a set `RUST_LOG` replaces the workspace filter (`init_logging`/`build_workspace_filter`), so include a base level: `RUST_LOG=info,smg::policies=debug cargo run -p smg --bin smg -- <args>`; `--bin smg` is required (bins `smg` and `amg`, no `default-run`). Routing decisions log at DEBUG from `policies/registry.rs` ("Sticky routing decision") and `policies/cache_aware.rs::log_tree_decision` ("Cache-aware selection").
+File: `model_gateway/src/observability/logging.rs` — Do: `info!(worker_url = %url, model_id = %id, "Worker registered")`, `warn!(error = %e, "Health check failed")`; never `println!`/`eprintln!` (`print_stdout`/`print_stderr` are `warn` in the workspace `Cargo.toml`). Probe routes (`/health`, `/readiness`, `/liveness`) call `server/health.rs::mark_probe`, which attaches the `ProbeResponse` marker so `ResponseLogger` (`middleware/logging.rs`) logs them at DEBUG. Targets are module paths under the `smg` crate, and a set `RUST_LOG` replaces the workspace filter (`init_logging`/`build_workspace_filter`), so include a base level: `RUST_LOG=info,smg::policies=debug cargo run -p smg --bin smg -- <args>`; `--bin smg` is required (bins `smg` and `amg`, no `default-run`). Routing decisions log at DEBUG from `policies/registry.rs` ("Sticky routing decision") and `policies/cache_aware.rs::log_tree_decision` ("Cache-aware selection").
 Verify: `cargo clippy -p smg -- -D warnings` → no print lints.
 Trap: a new probe route without `mark_probe` floods ERROR with its 503 once per poll.
 
@@ -76,7 +76,7 @@ Trap: a route added to `server.rs` alone is served without a role check and no t
 
 ### 8. Expose
 
-File: `model_gateway/src/main.rs` — Do: nothing new; `/metrics` is served on `--prometheus-port` (default 29000).
+File: `model_gateway/src/cli/mod.rs` — Do: nothing new; `/metrics` is served on `--prometheus-port` (default 29000).
 Verify: `curl localhost:29000/metrics | grep smg_<thing>`.
 
 ### 9. Gate

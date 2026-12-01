@@ -1,6 +1,6 @@
 ---
 recipe: http-endpoint
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - model_gateway/src/server.rs
@@ -85,7 +85,7 @@ Verify: `cargo test -p smg --test http_tests <endpoint>` → all cases pass.
 
 ### 9. Add the e2e file and its CI lane
 
-File: `e2e_test/router/test_<endpoint>.py` — Do: the `engine`, `gpu`, `e2e` and `model` markers (`e2e_test/fixtures/hooks.py`) and `setup_backend` parametrized over `"http"` and `"grpc"` as in `e2e_test/router/test_decisions.py`; name the file in a lane's `test_dirs` in `.github/workflows/pr-test-rust.yml` (`e2e-1gpu-chat-rust-servicer` runs `test_decisions.py`).
+File: `e2e_test/router/test_<endpoint>.py` — Do: the `engine`, `gpu`, `e2e` and `model` markers (`e2e_test/fixtures/hooks.py`) and `setup_backend` parametrized over `"http"` and `"grpc"` as in `e2e_test/router/test_decisions.py`; name the file in a lane's `test_dirs` in `.github/workflows/pr-test-rust.yml` (`e2e-1gpu-chat-python-servicer` runs `test_decisions.py`).
 Verify: `E2E_ENGINE=sglang E2E_RUNTIME=sglang pytest e2e_test/router/test_<endpoint>.py -v` on a GPU host → passes.
 Trap: router e2e files run only where a lane's `test_dirs` names them; `e2e_test/router/test_systemone.py` is named by none and never runs in CI.
 

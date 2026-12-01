@@ -1,6 +1,6 @@
 ---
 recipe: mesh-feature
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/mesh/src/
@@ -16,7 +16,7 @@ exemplars:
 Crate `smg-mesh` (`crates/mesh/`): SWIM-style gossip plus CRDT replication of opaque bytes keyed by prefix (`worker:`, `policy:`, `rl:`, `config:`); the transport never interprets a value. Optional: it only matters with several gateway nodes.
 Gossip: `service.rs` (`MeshServerBuilder`, `MeshServerHandler`, `ClusterState = Arc<RwLock<BTreeMap<String, NodeState>>>`), `gossip_controller.rs` / `gossip_service.rs` (per-round send + ack), `partition.rs` (`PartitionDetector`: quorum, split-brain), `mtls.rs` (`MTLSManager`), `proto/gossip.proto` (`NodeStatus`, `StreamMessage`, `CrdtBatch` / `CrdtAck`; `NodeStatus` is `INIT → ALIVE → SUSPECTED → DOWN` plus `LEAVING`, not a Joining/Healthy/Suspect/Dead machine).
 KV: `kv.rs` (`MeshKV`, `CrdtNamespace`, `StreamNamespace`, `Subscription`, `DrainHandle`), `crdt_kv/` (`CrdtOrMap` router, `OperationLog`, `MergeStrategy`, `CrdtWatermark`, `ReplicaId`; engines `engine/lww.rs`, `engine/rate_limit.rs`), `transport/` (`sync_stream.rs`, `crdt_batch.rs`, `chunk_assembler.rs`, `chunking.rs`, `limits.rs`), `types.rs` (`WorkerState`, the opaque value type).
-The gateway owns the adapters: `model_gateway/src/mesh/wiring.rs` (`MeshAdapters::start`, the single composition root), `adapters/` (`worker_sync.rs`, `rate_limit_sync.rs`, `tree_sync.rs`), `discovery/` (router-peer discovery, `start_mesh_discovery`).
+The gateway owns the adapters: `model_gateway/src/mesh/wiring.rs` (`MeshAdapters::start`, the single composition root), `adapters/` (`worker_sync.rs`, `tree_sync.rs`), `discovery/` (router-peer discovery, `start_mesh_discovery`).
 
 Not this recipe:
 - Ephemeral or lossy traffic (tenant deltas, tree repair) belongs in `StreamNamespace`: dropped under backpressure, not retried.
@@ -27,7 +27,7 @@ Not this recipe:
 | Input | Example | Used in |
 |---|---|---|
 | Prefix | `<prefix>:` (every key must start with it) | steps 1-3 |
-| Strategy | `LastWriterWins` (higher `(timestamp, replica_id)` wins; `worker:`, `policy:`, `config:`) or `EpochMaxWins` (`rl:` counters) | step 1 |
+| Strategy | `LastWriterWins` (higher `(timestamp, replica_id)` wins; `worker:`, `policy:`, `config:`) or `EpochMaxWins` (per-epoch counters; the gateway wires no namespace of it today) | step 1 |
 | Payload | opaque bytes serialized at the edge (`bincode` for `types.rs::WorkerState`); `EpochMaxWins` needs exactly 16 bytes `(epoch u64-be, count i64-be)` from `smg_mesh::encode_epoch_count(epoch, count)` | step 2 |
 | Owner | the adapter in `model_gateway/src/mesh/adapters/` that writes and subscribes | steps 2-4 |
 
@@ -35,19 +35,19 @@ Not this recipe:
 
 ### 1. Configure the prefix once
 
-File: `model_gateway/src/mesh/wiring.rs` — Do: in `MeshAdapters::start(mesh_kv, node_name, worker_registry, cluster_state, policy_registry)` add `let ns = mesh_kv.configure_crdt_prefix("<prefix>:", MergeStrategy::LastWriterWins);` beside `worker:` and `rl:` (the shared `MeshKV` comes from `handle.mesh_kv()`); a stream uses `configure_stream_prefix` with `StreamConfig { max_buffer_bytes, routing }`. `config:` is auto-registered in `MeshKV::new`: reach it through `mesh_kv.configs()`, never re-configure it.
+File: `model_gateway/src/mesh/wiring.rs` — Do: in `MeshAdapters::start(mesh_kv, node_name, worker_registry, cluster_state, policy_registry)` add `let ns = mesh_kv.configure_crdt_prefix("<prefix>:", MergeStrategy::LastWriterWins);` beside `worker:` (the shared `MeshKV` comes from `handle.mesh_kv()`); a stream uses `configure_stream_prefix` with `StreamConfig { max_buffer_bytes, routing }`. `config:` is auto-registered in `MeshKV::new`: reach it through `mesh_kv.configs()`, never re-configure it.
 Verify: `cargo test -p smg mesh::wiring` → `start_panics_on_second_call` still passes.
 Trap: configuring a prefix twice panics (fail-closed), while an engine registered after gossip starts merges its first inbound batch under the default strategy without a word; register where `start` does, before any adapter loop and before gossip.
 
 ### 2. Read and write through the namespace
 
-File: `model_gateway/src/mesh/adapters/<name>_sync.rs` — Do: hold the `CrdtNamespace` handle (`kv.rs`): `ns.put(key, bytes)` (opaque), `ns.get(key)`, `ns.delete(key)` (tombstone). React to remote changes with `ns.subscribe(sub_prefix)` → `Subscription { receiver }`; events are `(key, Option<Vec<Bytes>>)`, `None` = delete, delivered for local writes and remote merges with the canonical post-merge value. `EpochMaxWins` payloads: `encode_epoch_count` / `decode_epoch_count` (`adapters/rate_limit_sync.rs`).
-Verify: `cargo test -p smg-mesh crdt_integration` → the LWW `worker:` and EpochMaxWins `rl:` scenarios in `crates/mesh/src/tests/crdt_integration.rs` are the model.
+File: `model_gateway/src/mesh/adapters/<name>_sync.rs` — Do: hold the `CrdtNamespace` handle (`kv.rs`): `ns.put(key, bytes)` (opaque), `ns.get(key)`, `ns.delete(key)` (tombstone). React to remote changes with `ns.subscribe(sub_prefix)` → `Subscription { receiver }`; events are `(key, Option<Vec<Bytes>>)`, `None` = delete, delivered for local writes and remote merges with the canonical post-merge value. `EpochMaxWins` payloads: `encode_epoch_count` / `decode_epoch_count` (`crates/mesh/src/crdt_kv/epoch_max_wins.rs`, under those names in `crates/mesh/src/lib.rs`).
+Verify: `cargo test -p smg-mesh crdt_integration` → the LWW `worker:` and EpochMaxWins `rl:` scenarios in `crates/mesh/tests/unit/tests/crdt_integration.rs` are the model.
 Trap: app code that reaches `MeshKV` or `CrdtOrMap` directly compiles; only the `CrdtNamespace` / `StreamNamespace` handles enforce the prefix.
 
 ### 3. Start the adapter before gossip
 
-File: `model_gateway/src/mesh/wiring.rs` — Do: build the adapter in `MeshAdapters::start` and start its inbound loop there, as `WorkerSyncAdapter::start` / `RateLimitSyncAdapter::start` (`adapters/worker_sync.rs`, `adapters/rate_limit_sync.rs`) and `TreeSyncAdapter` (`adapters/tree_sync.rs`, built over a `ClusterState`-backed `PeerList` and a `PolicyRegistry`-backed `TreeHandle`: `td:` Broadcast tenant deltas, `tree:req:` / `tree:page:` Targeted repair, a stream not a CRDT) do, and only then `policy_registry.set_mesh_tree_sync(Some(tree))`, which propagates to every existing and future `CacheAwarePolicy` and flips `populate_hash_index` (`None` detaches). Replication itself needs no wiring: each round `collect_round_batch()` snapshots the op-log, `transport/crdt_batch.rs` (`build_crdt_batches`) frames it under `MAX_STREAM_CHUNK_BYTES` (`transport/limits.rs`: `MAX_MESSAGE_SIZE` minus a 64 KiB envelope margin), and the peer's `dispatch_crdt_batch` merges through `MeshKV::merge_crdt_ops`, idempotent by op-id.
+File: `model_gateway/src/mesh/wiring.rs` — Do: build the adapter in `MeshAdapters::start` and start its inbound loop there, as `WorkerSyncAdapter` (`adapters/worker_sync.rs`) and `TreeSyncAdapter` (`adapters/tree_sync.rs`, built over a `ClusterState`-backed `PeerList` and a `PolicyRegistry`-backed `TreeHandle`: `td:` Broadcast tenant deltas, `tree:req:` / `tree:page:` Targeted repair, a stream not a CRDT) do, and only then `policy_registry.set_mesh_tree_sync(Some(tree))`, which propagates to every existing and future `CacheAwarePolicy` and raises its mesh flag (`None` detaches). Replication itself needs no wiring: each round `collect_round_batch()` snapshots the op-log, `transport/crdt_batch.rs` (`build_crdt_batches`) frames it under `MAX_STREAM_CHUNK_BYTES` (`transport/limits.rs`: `MAX_MESSAGE_SIZE` minus a 64 KiB envelope margin), and the peer's `dispatch_crdt_batch` merges through `MeshKV::merge_crdt_ops`, idempotent by op-id.
 Verify: `cargo test -p smg mesh::` → `start_wires_worker_inbound_end_to_end` passes.
 Trap: a `td:` delta arriving before its subscription is dropped silently; the order inside `start` is the only guard.
 
@@ -58,7 +58,7 @@ Verify: `cargo test -p smg worker_sync`
 
 ### 5. Expose a mesh flag
 
-File: `model_gateway/src/main.rs` — Do: as 0e805235 did for `--mesh-tls-ca-cert` / `--mesh-tls-cert` / `--mesh-tls-key` (`requires_all`; folded into `MeshServerConfig` by `build_mesh_server_config` / `mesh_mtls_config`), then `model_gateway/src/server/posture.rs` (`open_posture_warning` names a plaintext mesh), `model_gateway/src/server.rs` (hands `mesh_server_config` to the posture; `warn_if_private_key_is_shared`) and the bindings: `bindings/python/src/lib.rs`, `bindings/python/src/smg/router_args.py`, `bindings/python/tests/test_arg_parser.py` (`test_parse_mesh_tls_args`). See @config-plumbing.md and @bindings-update.md.
+File: `model_gateway/src/cli/mod.rs`, `model_gateway/src/cli/configure.rs` — Do: as 0e805235 did for `--mesh-tls-ca-cert` / `--mesh-tls-cert` / `--mesh-tls-key` (the flags with `requires_all` in `cli/mod.rs`; folded into `MeshServerConfig` by `build_mesh_server_config` / `mesh_mtls_config` in `cli/configure.rs`), then `model_gateway/src/server/posture.rs` (`open_posture_warning` names a plaintext mesh), `model_gateway/src/server.rs` (hands `mesh_server_config` to the posture; `warn_if_private_key_is_shared`) and the bindings: `bindings/python/src/lib.rs`, `bindings/python/src/smg/router_args.py`, `bindings/python/tests/test_arg_parser.py` (`test_parse_mesh_tls_args`). See @config-plumbing.md and @bindings-update.md.
 Verify: `cargo test -p smg mesh_tls && make python-dev`
 
 ### 6. Add a merge strategy (rare)

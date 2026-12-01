@@ -1,21 +1,21 @@
 {
   "smg_repo": "https://github.com/smg-project/smg",
-  "verified_commit": "176ce3ae88f7f857441853c7dc2e087e3277b5c0",
-  "verified_version": "1.13.0",
-  "verified_date": "2026-10-30",
-  "verified_by": "manual resync + exemplar study (27 recipes on one template; craft layer mined from 2,050 commits)",
+  "verified_commit": "c75b44dee16c6b1d7c1f070be1494e96923ec12b",
+  "verified_version": "1.16.0-dev",
+  "verified_date": "2026-11-30",
+  "verified_by": "resync at level anchors: every broken anchor re-pointed against the files of the commit, no recipe re-walked against a new exemplar; the craft references re-read where a file moved",
   "anchors": {
     "note": "from scripts/check_anchors.py --format json at the verified commit",
-    "checked": 5150,
+    "checked": 5289,
     "by_kind": {
-      "path": 1666,
-      "literal": 272,
-      "flag": 153,
-      "symbol": 2930,
-      "watch": 129
+      "path": 1747,
+      "literal": 281,
+      "flag": 170,
+      "symbol": 2959,
+      "watch": 132
     },
     "broken": 0,
-    "ignored": 27
+    "ignored": 28
   },
   "history": [
     {
@@ -23,12 +23,18 @@
       "version": "1.9.0",
       "date": "2026-08-22",
       "note": "last resync before the agent-native restructure (PR #21)"
+    },
+    {
+      "commit": "176ce3ae88f7f857441853c7dc2e087e3277b5c0",
+      "version": "1.13.0",
+      "date": "2026-10-30",
+      "note": "manual resync + exemplar study (27 recipes on one template; craft layer mined from 2,050 commits)"
     }
   ],
   "coverage": {
     "note": "from scripts/check_coverage.py at the verified commit",
     "recipes": 27,
-    "gaps": 0,
+    "gaps": 15,
     "exemplar_window_since": "2026-08-20"
   }
 }

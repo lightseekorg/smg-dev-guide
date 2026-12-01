@@ -1,7 +1,8 @@
 # Interface design in SMG: flags, launcher, metrics, errors
 
-How SMG shapes what an operator touches: the clap command line in `model_gateway/src/main.rs`, its mirrors in the Python launcher and the Helm chart, the start-up records, the probes, the metric and log names, and the error bodies.
+How SMG shapes what an operator touches: the clap command line in `model_gateway/src/cli/mod.rs`, its mirrors in the Python launcher and the Helm chart, the start-up records, the probes, the metric and log names, and the error bodies.
 Every rule below is read from SMG `176ce3ae` (v1.13.0); `L` ranges are line numbers at that commit, and a bare sha is a commit in its history since 2026-08-20.
+Since that commit the command line has left `main.rs`: the flags and their tests are in `model_gateway/src/cli/mod.rs`, the two conversions in `model_gateway/src/cli/configure.rs`. Find a bare `L` range by the name beside it. The probes bullet was re-read at `c75b44de`, and its `L` ranges are that commit's.
 
 ## Designing a flag
 
@@ -34,9 +35,9 @@ Every rule below is read from SMG `176ce3ae` (v1.13.0); `L` ranges are line numb
 
 - The authentication posture is named once, before the listener opens (`model_gateway/src/server.rs` L2424-2435): one WARN whose message starts `SECURITY POSTURE` and whose fields name each open surface, its routes and the flag that closes it (`model_gateway/src/server/posture.rs` L1-13, L95-107, L148-231); one INFO `CREDENTIAL SOURCES` with `flag`, `env` or `file` per secret and never a value (L22-40, L69-89). A keyed start logs nothing about posture (tests L461-489).
 - Start-up INFO lines carry the bound they announce and spell the zero ("0 = disabled", "0 = unlimited; the admin and probe listeners are outside it", L1950-1962), the bind ("Starting server on {addr}", L1912) and the probe listener with its flag (L1605-1608).
-- `/liveness` and `/health` answer 200 `OK` always, while draining included (`model_gateway/src/health.rs` L47-51, L512-517; handlers `model_gateway/src/server.rs` L160-175). `/readiness` answers from a cached snapshot: 200 with `status`, `healthy_workers`, `total_workers`, `models`, and `roles` or `models_without_media_processing` when they apply; 503 with `status: "not ready"` and a `reason` of `draining`, `insufficient healthy workers` or `tokenizer not yet registered` (L455-510). The snapshot is an `ArcSwap` recomputed on worker events and a 1 s checkpoint, so a probe never scans the registry (L7-26, L85-91).
+- `/liveness` and `/health` answer 200 `OK` always, while draining included (`model_gateway/src/server/health.rs` L48-54, L633-638; handlers `model_gateway/src/server.rs` L192-209). `/readiness` answers from a cached snapshot: 200 with `status`, `healthy_workers`, `total_workers`, `models`, and `roles` or `models_without_media_processing` when they apply; 503 with `status: "not ready"` and a `reason` of `draining`, `insufficient healthy workers` or `tokenizer not yet registered` (L556-630). A gateway under a controller answers 503 as well until it holds the controller's first worker list (`NO_LIST_FROM_THE_CONTROLLER`, L131-132, L588-599). The snapshot is an `ArcSwap` recomputed on worker events and a 1 s checkpoint, so a probe never scans the registry (L16-27, L122-127).
 - `--health-check-port` serves the three routes again from a middleware-free router on its own runtime thread; the routes stay on the main listener (L27-35, L639-673; routes L1329-1332 in server.rs).
-- Probe logging rule: the handler attaches the `ProbeResponse` extension (`mark_probe`, health.rs L519-526) and `ResponseLogger` logs a marked response at DEBUG, 503 included (`model_gateway/src/middleware/logging.rs` L57-64, L439-444); `ReportedRefusal` does the same for a refusal the router already logged (L66-73, L445-453); otherwise 5xx logs ERROR, 4xx WARN, the rest INFO (L454-469).
+- Probe logging rule: the handler attaches the `ProbeResponse` extension (`mark_probe`, `model_gateway/src/server/health.rs` L640-646 at `c75b44de`) and `ResponseLogger` logs a marked response at DEBUG, 503 included (`model_gateway/src/middleware/logging.rs` L57-64, L439-444); `ReportedRefusal` does the same for a refusal the router already logged (L66-73, L445-453); otherwise 5xx logs ERROR, 4xx WARN, the rest INFO (L454-469).
 
 ## Metrics and logs
 

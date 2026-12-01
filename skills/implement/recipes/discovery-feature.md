@@ -1,18 +1,19 @@
 ---
 recipe: discovery-feature
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
-  - model_gateway/src/service_discovery/
-  - model_gateway/src/workflow/steps/local/create_worker.rs
-  - model_gateway/src/workflow/steps/local/discover_metadata.rs
+  - crates/service_discovery/
+  - crates/worker/src/workflow/create_worker.rs
+  - crates/worker/src/workflow/discover_metadata.rs
   - model_gateway/tests/discovery/
-exemplars: []   # no label-pipeline feature since 2026-08-20; provider additions are in discovery-provider.md
+exemplars:
+  - 1fe7decd   # a Pod label names its worker's prefill/decode pairing protocol: config, provider, fingerprint, spec, flags, bindings
 ---
 
 # Flow new worker metadata through discovery
 
-Providers under `model_gateway/src/service_discovery/` (`kubernetes.rs`, `consul.rs`, `file.rs`, `slurm.rs`) emit `DiscoveredWorker`s (`mod.rs`, with labels and a `fingerprint()`); one reconciler (`reconciler.rs`: `DesiredState::from_workers`, `compute_actions`, `reconcile`) diffs them against the workers it owns (labels `smg.ai/discovery-provider`, `smg.ai/discovery-id`, `smg.ai/discovery-spec-hash`) into `Job::AddWorker` / `Job::RemoveWorker`. Downstream, `DiscoverMetadataStep` probes the backend and `CreateLocalWorkerStep` merges config labels over probe labels, resolves the model id and builds the `ModelCard`. New metadata is a label; nothing else.
+Providers under `crates/service_discovery/src/` (`kubernetes.rs`, `consul.rs`, `file.rs`, `slurm.rs`, each a Cargo feature of the crate) emit `DiscoveredWorker`s (`provider.rs`: a flat record of typed fields with a `fingerprint()`); one reconciler (`reconciler.rs`: `DesiredState::from_workers`, `compute_actions`, `reconcile`) diffs them against the workers it owns (labels `smg.ai/discovery-provider`, `smg.ai/discovery-id`, `smg.ai/discovery-spec-hash`). Its host's job queue takes what a pass finds: `Job::AddWorker` / `Job::RemoveWorker` in the gateway, which is the host (`model_gateway/src/discovery_host.rs`). Downstream, in `crates/worker/src/workflow/`, `DiscoverMetadataStep` probes the backend and `CreateLocalWorkerStep` merges config labels over probe labels, resolves the model id and builds the `ModelCard`. New metadata is a field of `DiscoveredWorker`, which the reconciler's `build_worker_spec` writes onto the worker spec as a spec field or as a label.
 
 Not this recipe: a new provider (@discovery-provider.md); a discovery config knob end to end (@config-plumbing.md).
 
@@ -29,21 +30,23 @@ Not this recipe: a new provider (@discovery-provider.md); a discovery config kno
 
 ### 1. Config
 
-File: `model_gateway/src/config/types.rs` — Do: a `DiscoveryConfig` field per @config-plumbing.md, mirrored on the runtime struct the provider reads (`ServiceDiscoveryConfig` in `service_discovery/kubernetes.rs` for K8s, the provider's own config otherwise) and threaded through `RuntimeDiscoveryConfig::from_config` (`service_discovery/runtime.rs`). Typed enum, not `String`.
+File: `crates/service_discovery/src/config.rs` — Do: a field on the provider's settings struct, a variant's payload of `DiscoveryConfig`, per @config-plumbing.md (the gateway's `config/types.rs` re-exports these types). Mirror it on the runtime struct the provider reads (`ServiceDiscoveryConfig` in `crates/service_discovery/src/kubernetes.rs` for K8s, the provider's own config otherwise) and thread it through `RuntimeDiscoveryConfig::from_config` (`crates/service_discovery/src/runtime.rs`). Typed enum, not `String`.
 Verify: `cargo check -p smg`
-Trap: `main.rs::to_server_config` builds the K8s `ServiceDiscoveryConfig` only; a Consul, file or Slurm knob goes through `RuntimeDiscoveryConfig::from_config`.
+Trap: the CLI (`to_server_config` in `cli/configure.rs`) and the Python binding both convert through `RuntimeDiscoveryConfig::from_config` and nowhere else; a knob left out of it never reaches the provider.
 
-### 2. Stamp the label in the provider
+### 2. Carry the value on the discovered worker
 
-File: `model_gateway/src/service_discovery/kubernetes.rs` (or the provider you extend) — Do: read the value in `PodInfo::from_pod(pod, Some(config))` into a `PodInfo` field; in `compute_desired_state()` insert it into the `DiscoveredWorker`'s labels (`labels.insert("my_key".to_string(), value)`). The reconciler needs nothing: `DesiredState::from_workers` and `compute_actions` compare `fingerprint()`s, so a changed label re-registers the worker on the next pass.
-Verify: `cargo test -p smg service_discovery`
-Trap: a provider-specific check in `reconciler.rs` breaks the other providers; the `smg.ai/discovery-` prefix is the reconciler's.
+File: `crates/service_discovery/src/kubernetes.rs` (or the provider you extend) — Do: read the value in `PodInfo::from_pod(pod, Some(config))` into a `PodInfo` field (`label_value` reads a Pod label), and set it on the `DiscoveredWorker` in `compute_desired_state()`.
+File: `crates/service_discovery/src/provider.rs` — Do: the field on `DiscoveredWorker` and its line in `fingerprint()`, which names every field with no `..`: hash it when it is the worker's configuration, or set it aside by name. Every other provider's `DiscoveredWorker` literal names the new field too (`consul.rs`, `file.rs`, `slurm.rs`).
+File: `crates/service_discovery/src/reconciler.rs` — Do: `build_worker_spec` writes it onto the `WorkerSpec`: a field of the spec, as `pairing_protocol`, or a label, as `served_model_name`. `DesiredState::from_workers` and `compute_actions` compare `fingerprint()`s, so a changed value that is hashed re-registers the worker in place on the next pass.
+Verify: `cargo test -p smg-service-discovery --features kubernetes` (the feature of the provider you extend)
+Trap: `compat_labels` is not the place: the reconciler writes those verbatim and they do not move the fingerprint, so a changed value re-registers nobody. A field hashed for every worker moves every fingerprint once; `pairing_protocol` is hashed only where a worker states it, under a tag of its own. A provider-specific check in `reconciler.rs` breaks the other providers; the `smg.ai/discovery-` prefix is the reconciler's.
 
 ### 3. Consume
 
-File: `model_gateway/src/workflow/steps/local/create_worker.rs` — Do: read the merged labels in `CreateLocalWorkerStep` (`labels.get("my_key")`); the `served_model_name` / `model_id` path is the template.
+File: `crates/worker/src/workflow/create_worker.rs` — Do: a value that arrived as a label is read from the merged labels in `CreateLocalWorkerStep` (`labels.get("my_key")`); the `served_model_name` / `model_id` path is the template. A value that arrived as a spec field is read off the spec, as `pairing_protocol` is.
 Verify: `cargo check -p smg`
-Trap: a field on `WorkerSpec` bypasses the pipeline; a `ModelCard` write after `build_model_card()` races with routing.
+Trap: a `ModelCard` write after `build_model_card()` races with routing.
 
 ### 4. Bindings
 
@@ -52,8 +55,8 @@ Verify: `cd bindings/python && pytest -q tests/test_cli_parity.py tests/test_rou
 
 ### 5. Tests
 
-File: `model_gateway/src/service_discovery/kubernetes.rs` `mod tests` — Do: a `test_compute_desired_state_*` case that the label is stamped (multi-port pods, IPv6 brackets, unready and terminating pods excluded are the existing ones). File: `model_gateway/tests/discovery/k8s_discovery_test.rs` — Do: a case through the scripted fake API server (`start_service_discovery_with_client`) asserting the label reaches the model card; config override wins over the probe; missing metadata degrades gracefully.
-Verify: `cargo test -p smg service_discovery && cargo test -p smg --test discovery_tests`; real cluster `SMG_KIND_E2E=1 pytest e2e_test/discovery/kind -m kind`
+File: `crates/service_discovery/tests/unit/kubernetes/tests.rs` — Do: a `test_compute_desired_state_*` case that the label is stamped (multi-port pods, IPv6 brackets, unready and terminating pods excluded are the existing ones). File: `model_gateway/tests/discovery/k8s_discovery_test.rs` — Do: a case through the scripted fake API server (`start_service_discovery_on`, behind the crate's `test-util` feature) asserting the label reaches the model card; config override wins over the probe; missing metadata degrades gracefully.
+Verify: `cargo test -p smg-service-discovery --features kubernetes && cargo test -p smg --test discovery_tests`; real cluster `SMG_KIND_E2E=1 pytest e2e_test/discovery/kind -m kind`
 
 ### 6. Gate
 
@@ -62,6 +65,6 @@ Run `smg:contribute`.
 ## Rules
 
 - Discovery is level-triggered (a reconcile pass, no per-event handler); make a change idempotent across passes.
-- `PodType` (`kubernetes.rs`): `Regular` (`--selector`), `Prefill`, `Decode`, `Encode`; `Roles::of(&RoutingMode)` (`mod.rs`) says which worker types a mode admits. Mesh peers come from `--router-selector`, not a `PodType`.
-- gRPC backend detection lives in `workflow/steps/local/detect_backend.rs`; an unidentified OpenAI-compatible HTTP backend registers as `generic`.
+- `PodType` (`kubernetes.rs`): `Regular` (`--selector`), `Prefill`, `Decode`, `Encode`; `RoutingMode::discovery_roles()` (`model_gateway/src/config/types.rs`) says which worker types a mode admits, as the crate's `Roles`. Mesh peers come from `--router-selector`, not a `PodType`.
+- gRPC runtime detection lives in `crates/worker/src/workflow/detect_runtime.rs`; an unidentified OpenAI-compatible HTTP backend registers as `generic`.
 - `--model-alias alias=canonical` adds client-facing aliases; `resolve_model_id()` ignores them.

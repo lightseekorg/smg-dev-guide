@@ -1,6 +1,6 @@
 ---
 recipe: symphony-format
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/symphony/src/
@@ -15,7 +15,7 @@ exemplars:
 
 # Add a model family's output format to Symphony
 
-Symphony (`crates/symphony/`, package `smg-symphony`) is SMG's default parser: content, reasoning and tool calls come out as typed events from one `Parser::feed`. A new model family is a **format table** (markers, states, call syntax) that the shared engine runs; the engine does not change. `--parser legacy` (`model_gateway/src/main.rs`) selects the old per-model crates instead. Read `crates/symphony/docs/architecture.md` ("How to add a table") and `docs/tables.md` first.
+Symphony (`crates/symphony/`, package `smg-symphony`) is SMG's default parser: content, reasoning and tool calls come out as typed events from one `Parser::feed`. A new model family is a **format table** (markers, states, call syntax) that the shared engine runs; the engine does not change. `--parser legacy` (`model_gateway/src/cli/mod.rs`) selects the old per-model crates instead. Read `crates/symphony/docs/architecture.md` ("How to add a table") and `docs/tables.md` first.
 
 Not this recipe: a model Symphony's registry does not know and that must keep a legacy parser name (@tool-parser.md, @reasoning-parser.md); a new call syntax (an assembler under `src/json/`, `src/tagged/`, `src/pythonic/` or `src/gemma.rs`, a `CallSyntax` variant in `src/format.rs`, a grammar under `src/grammar/`); a template the shaped syntax can run as data (`crates/response_template`).
 
@@ -67,7 +67,7 @@ Trap: a table whose family name is still in `UNANSWERED` is unreachable through 
 
 ### 7. Gate
 
-Run `smg:contribute`. The e2e lane `e2e-1gpu-chat-symphony` and `E2E_PARSER=symphony|legacy` (`e2e_test/infra/constants.py`) exercise the result; function-calling cases live in `e2e_test/chat_completions/test_function_calling.py`.
+Run `smg:contribute`. Symphony is the default `--parser`, so the e2e lane `e2e-1gpu-chat` exercises the result, and `E2E_PARSER=symphony|legacy` (`e2e_test/infra/constants.py`) names the parser of a run; function-calling cases live in `e2e_test/chat_completions/test_function_calling.py`.
 
 ## Rules
 

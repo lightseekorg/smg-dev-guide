@@ -1,6 +1,6 @@
 ---
 recipe: tool-parser
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/tool_parser/src/
@@ -45,7 +45,7 @@ Verify: `cargo check -p tool-parser`
 
 ### 3. Register and map models
 
-File: `crates/tool_parser/src/factory.rs` — Do: import the type; in `ParserFactory::new()` call `registry.register_parser("<name>", || Box::new(<Name>Parser::new()))`, or `register_parser_with_structural_tag(name, ctor, <Name>Parser::build_structural_tag)` when the engine can constrain the format (eight do at HEAD: `mistral`, `deepseek_v41`, `glm47_moe`, `kimik2`, `kimi_k3`, `inkling`, `minimax_m3`, `hy_v4`; add `register_reasoning_prefix` when the model thinks before the call, as `glm47_moe` / `minimax_m3` / `hy_v4` do). In `register_default_mappings` add `registry.map_model("<family>-*", "<name>")` once: `resolve_model_to_parser` tries an exact match, then the pattern's stem (trailing `*` stripped) as a case-insensitive substring of the model ID, longest stem wins — `acme-*` already covers `Acme/Acme-7B` and `org/acme-7b`. Pick a stem that cannot occur inside another family's ID (`nemotron-3*`, not `nemotron*`); unmatched models fall back to `passthrough`. Pin the mapping in `crates/tool_parser/src/tests.rs` (9d639713: `test_minimax_m3_model_mappings` asserts `resolve_model_to_parser` for four spellings).
+File: `crates/tool_parser/src/factory.rs` — Do: import the type; in `ParserFactory::new()` call `registry.register_parser("<name>", || Box::new(<Name>Parser::new()))`, or `register_parser_with_structural_tag(name, ctor, <Name>Parser::build_structural_tag)` when the engine can constrain the format (eight do at HEAD: `mistral`, `deepseek_v41`, `glm47_moe`, `kimik2`, `kimi_k3`, `inkling`, `minimax_m3`, `hy_v4`; add `register_reasoning_prefix` when the model thinks before the call, as `glm47_moe` / `minimax_m3` / `hy_v4` do). In `register_default_mappings` add `registry.map_model("<family>-*", "<name>")` once: `resolve_model_to_parser` tries an exact match, then the pattern's stem (trailing `*` stripped) as a case-insensitive substring of the model ID, longest stem wins — `acme-*` already covers `Acme/Acme-7B` and `org/acme-7b`. Pick a stem that cannot occur inside another family's ID (`nemotron-3*`, not `nemotron*`); unmatched models fall back to `passthrough`. Pin the mapping in `crates/tool_parser/tests/unit/tests.rs` (9d639713: `test_minimax_m3_model_mappings` asserts `resolve_model_to_parser` for four spellings).
 Verify: `cargo test -p tool-parser --lib`
 
 ### 4. Write the integration tests
@@ -62,7 +62,7 @@ Trap: a registered parser whose toggle is not detected still compiles; thinking 
 
 ### 6. Document
 
-File: `crates/tool_parser/README.md` — Do: add a row (`Parser | Model Family | Format`) to the parser table, as f22e1067 does for `HyV4Parser`. A push touching `crates/tool_parser/**` also runs the `Benchmark - Tool Parser` workflow (`.github/workflows/benchmark-tool-parser.yml`: `cargo bench --bench tool_parser_benchmark`, `model_gateway/benches/tool_parser_benchmark.rs`); it benchmarks fixed formats and needs no edit for a new parser.
+File: `crates/tool_parser/README.md` — Do: add a row (`Parser | Model Family | Format`) to the parser table, as f22e1067 does for `HyV4Parser`.
 Verify: `grep <Name>Parser crates/tool_parser/README.md`
 
 ### 7. Gate

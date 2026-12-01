@@ -1,14 +1,16 @@
 ---
 recipe: zmq-backend
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/engine_zmq_client/src/
   - crates/engine_zmq_adapter/src/
   - model_gateway/src/routers/grpc/zmq_client.rs
   - model_gateway/src/routers/grpc/backend_client.rs
-  - model_gateway/src/worker/basic.rs
-  - model_gateway/src/workflow/steps/local/create_worker.rs
+  - crates/worker/src/identity/basic.rs
+  - crates/worker/src/workflow/create_worker.rs
+  - model_gateway/src/workflow/steps/local/check_local_worker.rs
+  - model_gateway/src/workflow/steps/local/zmq_labels.rs
 exemplars:
   - 2dba4435   # feat: SGLang over the direct ZMQ wire (a dialect)
   - e5583a30   # feat: TensorRT-LLM servicer and dialect
@@ -18,7 +20,7 @@ exemplars:
 
 # Extend the ZMQ direct backend
 
-When SMG and the engine share a host, the gRPC path collapses to a direct ZMQ connection over `ipc://`. Three layers: the **wire** (`crates/engine_zmq_client`: transport, msgpack codec, per-engine protocol structs), the **engine adapter** (`crates/engine_zmq_adapter`: each engine's gRPC-proto surface translated onto the wire, plus the frontend duties a tokenizer-less engine cannot do), and the **gateway seam** (`model_gateway/src/routers/grpc/zmq_client.rs`, `backend_client.rs`, `worker/basic.rs`). The adapter is shared with `crates/engine_servicer`, so a translation fix lands in both lanes. SMG binds the `tcp://` handshake and `ipc://` sockets; the engine dials in.
+When SMG and the engine share a host, the gRPC path collapses to a direct ZMQ connection over `ipc://`. Three layers: the **wire** (`crates/engine_zmq_client`: transport, msgpack codec, per-engine protocol structs), the **engine adapter** (`crates/engine_zmq_adapter`: each engine's gRPC-proto surface translated onto the wire, plus the frontend duties a tokenizer-less engine cannot do), and the **gateway seam** (`model_gateway/src/routers/grpc/zmq_client.rs`, `backend_client.rs`, `crates/worker/src/identity/basic.rs`). The adapter is shared with `crates/engine_servicer`, so a translation fix lands in both lanes. SMG binds the `tcp://` handshake and `ipc://` sockets; the engine dials in.
 
 Not this recipe: a gRPC engine client (@grpc-backend.md); the Rust servicer itself (@engine-servicer.md); gateway knobs end to end (@config-plumbing.md).
 
@@ -57,19 +59,19 @@ Verify: `cargo test -p engine-zmq-client && cargo test -p engine-zmq-adapter`
 
 ### C2. New dialect: gateway, servicer, launcher
 
-File: `model_gateway/src/routers/grpc/backend_client.rs` — Do: a `ProtoGenerateRequest` variant and `ZmqBuilders` arms, then the other `ZmqDialect` matches (`routers/grpc/harmony/stages/request_building.rs`, `routers/grpc/multimodal/assemble.rs`). File: `workflow/steps/local/create_worker.rs` (runtime allowlist beside `validate_zmq_worker_type`), `detect_backend.rs` (the `ConnectionMode::Zmq` default), `discover_metadata.rs` (`zmq_model_labels`: the handshake reports no model labels, so the gateway derives labels and sampling defaults from the model directory). File: `grpc_servicer/smg_grpc_servicer/<engine>/` — Do: the engine-side plugin or shim that performs the handshake, and the Rust servicer module in `crates/engine_servicer/src/<engine>/` (@engine-servicer.md). File: `bindings/python/src/smg/serve.py` (`_build_zmq_command`), `e2e_test/infra/worker.py`, `e2e_test/fixtures/hooks.py` (`_filter_zmq_items`), the path filters in `.github/workflows/pr-test-rust.yml` and `e2e-gpu-job.yml`.
+File: `model_gateway/src/routers/grpc/backend_client.rs` — Do: a `ProtoGenerateRequest` variant and `ZmqBuilders` arms, then the other `ZmqDialect` matches (`routers/grpc/harmony/stages/request_building.rs`, `routers/grpc/multimodal/assemble.rs`). File: `crates/worker/src/workflow/runtimes.rs` (a row in `ZMQ_RUNTIMES` with its `supports_disaggregation`, the table's length and the names `zmq_runtime_names` lists: `create_worker.rs` refuses a ZMQ worker whose runtime has no row), `crates/worker/src/workflow/detect_runtime.rs` (the `ConnectionMode::Zmq` default), the gateway's `workflow/steps/local/zmq_labels.rs` (`zmq_model_labels`: the handshake reports no model labels, so the gateway derives labels and sampling defaults from the model directory). File: `grpc_servicer/smg_grpc_servicer/<engine>/` — Do: the engine-side plugin or shim that performs the handshake, and the Rust servicer module in `crates/engine_servicer/src/<engine>/` (@engine-servicer.md). File: `bindings/python/src/smg/serve.py` (`_build_zmq_command`), `e2e_test/infra/worker.py`, `e2e_test/fixtures/hooks.py` (`_filter_zmq_items`), the path filters in `.github/workflows/pr-test-rust.yml` and `e2e-gpu-job.yml`.
 Verify: `cargo test -p smg zmq && cd bindings/python && pytest -q tests/test_serve.py` and `PYTHONPATH=e2e_test pytest -q --noconftest e2e_test/infra`
 Trap: a dialect without a mock arm in `crates/mock_worker` never runs in the CPU lanes.
 
 ### D1. Lifecycle knobs
 
-File: `model_gateway/src/workflow/steps/local/create_worker.rs` — Do: new validation beside `validate_zmq_handshake_override`, `validate_zmq_handshake_address`, `validate_zmq_worker_type`, `validate_zmq_dp`: reject at registration. Per-worker `WorkerSpec.zmq_handshake_address` (`tcp://` only) overrides the port `derive_handshake_port` (`routers/grpc/zmq_client.rs`) folds out of the `ipc://` path; `dp_size` on a ZMQ spec means a grouped worker (one socket set, N engines dialing in). Gateway-wide knobs (`--zmq-engine-count`, `--backend <runtime>`) are stamped on startup workers by `job_queue.rs::apply_startup_worker_config` (@config-plumbing.md, @bindings-update.md).
+File: `crates/worker/src/workflow/create_worker.rs`, `model_gateway/src/workflow/steps/local/check_local_worker.rs` — Do: new validation beside `validate_zmq_handshake_override` and `validate_zmq_worker_type` (the worker crate) or `validate_zmq_handshake_address` (the gateway's step): reject at registration. Per-worker `WorkerSpec.zmq_handshake_address` (`tcp://` only) overrides the port `derive_handshake_port` (`crates/engine_zmq_adapter/src/sockets.rs`) folds out of the `ipc://` path; a DP-aware ZMQ engine group registers as rank workers that share one connection (one socket set, the engines dialing in). Gateway-wide knobs (`--zmq-engine-count`, `--backend <runtime>`) are stamped on startup workers by `job_queue.rs::apply_startup_worker_config` (@config-plumbing.md, @bindings-update.md).
 Verify: `cargo test -p smg` and `cd bindings/python && pytest -q tests/test_serve.py` (pins `_zmq_handshake_port` against `derive_handshake_port`)
-Trap: a connect-time rejection strands the worker in `Pending` forever; promotion is the `WorkerConnected` signal from `spawn_zmq_connect_driver` (`worker/basic.rs`) to `manager.rs::apply_connect_signal`, and `update_worker_properties.rs` must keep the backend client.
+Trap: a connect-time rejection strands the worker in `Pending` forever; promotion is the `WorkerConnected` signal from `spawn_zmq_connect_driver` (`crates/worker/src/identity/basic.rs`) to `apply_connect_signal` (`crates/worker/src/health/manager.rs`), and `update_worker_properties.rs` must keep the backend client.
 
 ### E. Gate
 
-Run `smg:contribute`. Lanes: `e2e-1gpu-chat-zmq`, `e2e-2gpu-chat-zmq-dp` (`E2E_CONNECTION_MODE=zmq`, `E2E_ZMQ_ENGINE_COUNT=2`), `e2e-1gpu-chat-rust-servicer`. Without a GPU: `cargo run -p mock-worker -- --zmq-handshake tcp://127.0.0.1:<port> --zmq-count 2` with `--model-path`, `--backend vllm`, `--zmq-engine-count 2` on the gateway; in-process `mock_engine::{connect_to_frontend, MockEngine, default_ready_response}` under the `mock-engine` feature; a real engine with `crates/engine_zmq_client/examples/live_probe.rs`.
+Run `smg:contribute`. Lanes: `e2e-1gpu-chat-zmq`, `e2e-2gpu-chat-zmq-dp` (`E2E_CONNECTION_MODE=zmq`, `E2E_ZMQ_ENGINE_COUNT=2`), `e2e-1gpu-chat` (the Rust servicer is the servicer package's default, so the chat lane runs it). Without a GPU: `cargo run -p mock-worker -- --zmq-handshake tcp://127.0.0.1:<port> --zmq-count 2` with `--model-path`, `--backend vllm`, `--zmq-engine-count 2` on the gateway; in-process `mock_engine::{connect_to_frontend, MockEngine, default_ready_response}` under the `mock-engine` feature; a real engine with `crates/engine_zmq_client/examples/live_probe.rs`.
 
 ## Rules
 
@@ -77,4 +79,4 @@ Run `smg:contribute`. Lanes: `e2e-1gpu-chat-zmq`, `e2e-2gpu-chat-zmq-dp` (`E2E_C
 - Health checks stay on (`resolve_zmq_health_config`): the probe is the only path that reconnects a restarted engine; liveness is latched on `ENGINE_CORE_DEAD_SENTINEL`.
 - `n > 1` fans out into single-sample engine requests (`fanout.rs`) merged by `SelectAll`.
 - The lane serves no `GetTokenizer` bundle: the gateway needs `--model-path` (`workflow/tokenizer_registration.rs`).
-- What a dialect supports beyond chat (embeddings `embed.rs`, structured outputs `structured_outputs.rs`, admin calls `admin.rs`) is decided in the adapter; unsupported admin calls return `zmq_admin_unsupported` (`worker/basic.rs`).
+- What a dialect supports beyond chat (embeddings `embed.rs`, structured outputs `structured_outputs.rs`, admin calls `admin.rs`) is decided in the adapter; unsupported admin calls return `zmq_admin_unsupported` (`crates/worker/src/connection/engine_admin.rs`).

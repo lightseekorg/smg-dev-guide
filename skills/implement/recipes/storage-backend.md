@@ -1,6 +1,6 @@
 ---
 recipe: storage-backend
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/data_connector/src/
@@ -73,7 +73,7 @@ Trap: `app_context.rs` is the only production literal; `<backend>: None` there c
 
 ### 5. Register the module and wire the gateway and bindings
 
-File: `crates/data_connector/src/lib.rs` — Do: `mod <backend>;`. The crate enum alone is unreachable; the gateway selects the backend outside `data_connector`: `model_gateway/src/config/types.rs` gets `<backend>: Option<<Backend>Config>` on `RouterConfig` beside `oracle`/`postgres`/`redis`/`memory`, `config/builder.rs` a `maybe_<backend>` setter like `maybe_redis`; `model_gateway/src/main.rs` adds `"<backend>"` to the `--history-backend` `value_parser = ["memory", "none", "oracle", "postgres", "redis"]`, a `"<backend>" => HistoryBackend::<Backend>` arm in the string `match`, a `build_<backend>_config` arm in the `(oracle, postgres, redis)` tuple match, and `.maybe_<backend>(..)` in the builder chain; `app_context.rs` passes `config.<backend>.as_ref()`. Python: a `<Backend>` variant on `HistoryBackendType` in `bindings/python/src/lib.rs` with its `=> config::HistoryBackend::<Backend>` arm, a `Py<Backend>Config` with `to_config_<backend>` threaded like `redis_config: Option<PyRedisConfig>`/`to_config_redis`, the name in `choices=["memory", "none", "oracle", "postgres", "redis"]` of `--history-backend` in `router_args.py`, and a branch in `router.py:history_backend_from_str` (an unknown name raises `ValueError`); follow @bindings-update.md.
+File: `crates/data_connector/src/lib.rs` — Do: `mod <backend>;`. The crate enum alone is unreachable; the gateway selects the backend outside `data_connector`: `model_gateway/src/config/types.rs` gets `<backend>: Option<<Backend>Config>` on `RouterConfig` beside `oracle`/`postgres`/`redis`/`memory`, `config/builder.rs` a `maybe_<backend>` setter like `maybe_redis`; `model_gateway/src/cli/mod.rs` adds `"<backend>"` to the `--history-backend` `value_parser = ["memory", "none", "oracle", "postgres", "redis"]`, and `model_gateway/src/cli/configure.rs` a `"<backend>" => HistoryBackend::<Backend>` arm in the string `match`, a `build_<backend>_config` arm in the `(oracle, postgres, redis)` tuple match, and `.maybe_<backend>(..)` in the builder chain; `app_context.rs` passes `config.<backend>.as_ref()`. Python: a `<Backend>` variant on `HistoryBackendType` in `bindings/python/src/lib.rs` with its `=> config::HistoryBackend::<Backend>` arm, a `Py<Backend>Config` with `to_config_<backend>` threaded like `redis_config: Option<PyRedisConfig>`/`to_config_redis`, the name in `choices=["memory", "none", "oracle", "postgres", "redis"]` of `--history-backend` in `router_args.py`, and a branch in `router.py:history_backend_from_str` (an unknown name raises `ValueError`); follow @bindings-update.md.
 Verify: `cargo run -p smg --bin smg -- --help | grep history-backend` → lists the name; `cd bindings/python && pytest -q tests/test_arg_parser.py`.
 Trap: clap rejects an unlisted value, but the `_` arm of the string `match` silently means `Memory`.
 

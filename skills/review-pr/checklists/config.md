@@ -1,7 +1,8 @@
 # Checklist: config plumbing and bindings
 
 - [ ] `RouterConfig` field: `#[serde(default)]`, in the `Default` impl, a hand-written setter in `config/builder.rs`, used in `to_router_config` (`cli/configure.rs`); invariants in `config/validation.rs`, not only in a clap `value_parser`.
-- [ ] Top-level `ServerConfig` field (read by `server::startup`): set in all three literals (`cli/configure.rs:to_server_config`, `bindings/python/src/lib.rs`, the `server.rs` test helper).
+- [ ] Top-level `ServerConfig` field (read by `server::startup`): a default in `ServerConfig::minimal`, a value in every full literal (`cli/configure.rs:to_server_config`, `bindings/python/src/lib.rs`, any test that writes one out).
+- [ ] A listener setting (bind host and port, probe port, runtime threads, body limit, request timeout, request-id headers) is a `RouterConfig` field alone. `ServerConfig` reads it through `router_config` and holds no second copy.
 - [ ] The flag sits in the right flattened group of `CliArgs` in `cli/mod.rs` (`RoutingArgs`, `WorkerArgs`, `DiscoveryArgs`, `ServingArgs`, `ModelArgs`, `IntegrationArgs`) with a `help_heading`; a renamed flag keeps `visible_alias`.
 - [ ] A `*_flows_into_*_config` test in `cli/mod.rs` for a new flag; a startup test for a listener-level setting.
 - [ ] Python threaded end to end: `Router::new` pyo3 signature (appended last) → pyclass field → builder call in `lib.rs::to_router_config` → a keyword-only `RouterArgs` field at its alphabetical place in `router_args.py` with its argparse option. `bindings/python/tests/test_cli_parity.py`, `test_router_args_parity.py`, `test_arg_parser.py` and `test_helm_chart_args.py` pin the parity.
@@ -11,7 +12,7 @@
 
 | Anti-pattern | Consequence | Look for |
 |---|---|---|
-| Builder chain updated, `ServerConfig` literals not | `server::startup` reads the default | the field missing from one of the three literals |
+| A listener setting copied onto `ServerConfig` | two copies drift: the validator checks one, the listener binds the other | a new `ServerConfig` field that repeats a `RouterConfig` one |
 | Missing setter in `config/builder.rs` | does not compile; the builder is hand-written | `RouterConfigBuilder` without `.field()` |
 | Missing `#[serde(default)]` | existing serialized configs stop deserializing | new fields in `config/types.rs` |
 | Invariant only in clap | Python bypasses clap | `config/validation.rs` lacks the check |

@@ -27,7 +27,7 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 |---|---|---|
 | `model_gateway/src/config/`, `model_gateway/src/main.rs`, `model_gateway/src/cli/` | `checklists/config.md` | `rust-lint`, `rust-tests`, `build-wheel`, `python-unit-tests` |
 | `crates/protocols/` | `checklists/layering.md`, `checklists/config.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check`, `build-wheel` |
-| `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/health.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
+| `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/policies/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmarks` |
 | `model_gateway/src/routers/` | `checklists/routing.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-zmq` |
 | `model_gateway/src/endpoints/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
@@ -35,16 +35,16 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 | `model_gateway/src/rate_limit/`, `model_gateway/src/routers/grpc/common/stages/rate_limit.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `crates/auth/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
-| `model_gateway/src/service_discovery/` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `e2e-discovery` |
-| `model_gateway/src/worker/`, `model_gateway/src/workflow/` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
+| `crates/service_discovery/`, `model_gateway/src/discovery_host.rs` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `e2e-discovery` |
+| `crates/worker/`, `model_gateway/src/workflow/` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
 | `crates/workflow/` | `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
-| `crates/symphony/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat-symphony`, `symphony-fuzz` |
-| `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `benchmark-tool-parser` |
+| `crates/symphony/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `symphony-fuzz` |
+| `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `checklists/parsers.md` | `rust-lint`, `rust-tests` |
 | `crates/tokenizer/`, `model_gateway/src/workflow/tokenizer_registration.rs`, `model_gateway/src/endpoints/tokenize/` | `checklists/parsers.md` | `rust-lint`, `rust-tests`, `benchmark-tokenizer` |
-| `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/worker/kv_event_monitor.rs`, `model_gateway/src/worker/kv_index_backend.rs` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmark-radix-tree`, `radix-tree-fuzz` |
-| `crates/grpc_client/`, `model_gateway/src/routers/grpc/client.rs` | `checklists/routing.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check` |
+| `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/policies/kv_index/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmark-radix-tree`, `radix-tree-fuzz` |
+| `crates/grpc_client/`, `crates/worker/proto/`, `model_gateway/src/routers/grpc/client.rs` | `checklists/routing.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check` |
 | `crates/engine_zmq_client/`, `crates/engine_zmq_adapter/`, `model_gateway/src/routers/grpc/zmq_client.rs`, `model_gateway/src/routers/grpc/backend_client.rs` | `checklists/zmq.md`, `checklists/routing.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat-zmq`, `e2e-2gpu-chat-zmq-dp` |
-| `crates/engine_servicer/`, `grpc_servicer/` | `checklists/zmq.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat-rust-servicer` |
+| `crates/engine_servicer/`, `grpc_servicer/` | `checklists/zmq.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-python-servicer` |
 | `crates/external_router/`, `model_gateway/src/routers/external.rs`, `model_gateway/src/routers/provider_support.rs` | `checklists/provider-routers.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-vendor` |
 | `crates/mcp/` | `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-mcp-mock` |
 | `crates/data_connector/` | `checklists/storage.md` | `rust-lint`, `rust-tests` |

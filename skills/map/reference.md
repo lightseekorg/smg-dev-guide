@@ -9,7 +9,7 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 |---|---|---|
 | Config and CLI | `model_gateway/src/config/`, `model_gateway/src/main.rs`, `model_gateway/src/cli/` | `CliArgs`, `RouterConfig`, `RouterConfigBuilder`, `ConfigValidator`, `PolicyConfig`, `RoutingMode`, `DiscoveryConfig` |
 | Protocol types | `crates/protocols/` | `ChatCompletionRequest`, `CreateMessageRequest`, `WorkerSpec`, `ModelCard`, `ConnectionMode`, `ProviderType` |
-| App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/health.rs` | `AppContext`, `AppState`, `ServerConfig` |
+| App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `AppContext`, `AppState`, `ServerConfig` |
 | Routing policies | `model_gateway/src/policies/` | `LoadBalancingPolicy`, `PolicyFactory`, `PolicyRegistry`, `SelectWorkerInfo` |
 | Routers and dispatch | `model_gateway/src/routers/` | `RouterTrait`, `RouterFactory`, `RequestPipeline`, `BackendClient`, `RequestLease` |
 | Non-routing endpoints | `model_gateway/src/endpoints/` |  |
@@ -17,14 +17,14 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 | Per-tenant rate limiting | `model_gateway/src/rate_limit/`, `model_gateway/src/routers/grpc/common/stages/rate_limit.rs` | `RateLimitManager`, `RateLimitYaml`, `CompiledPolicySet`, `ReserveRequest` |
 | Tenancy and serving auth | `model_gateway/src/tenant/`, `model_gateway/src/middleware/tenant_resolution.rs`, `model_gateway/src/middleware/auth.rs` | `TenantIdentity`, `TenantKey`, `RouteRequestMeta`, `DataPlaneCaller` |
 | Control-plane auth | `crates/auth/` | `JwtConfig`, `Principal`, `Role` |
-| Service discovery | `model_gateway/src/service_discovery/` | `DiscoveredWorker`, `DesiredState`, `PodInfo`, `RuntimeDiscoveryConfig` |
-| Workers and registration | `model_gateway/src/worker/`, `model_gateway/src/workflow/` | `WorkerManager`, `WorkerRegistry`, `LoadSnapshot`, `WorkerConnected`, `Job` |
+| Service discovery | `crates/service_discovery/`, `model_gateway/src/discovery_host.rs` | `DiscoveredWorker`, `DesiredState`, `PodInfo`, `RuntimeDiscoveryConfig` |
+| Workers and registration | `crates/worker/`, `model_gateway/src/workflow/` | `WorkerManager`, `WorkerRegistry`, `LoadSnapshot`, `WorkerConnected`, `Job` |
 | Workflow engine | `crates/workflow/` | `WorkflowEngine`, `StepExecutor`, `StepResult` |
 | Symphony (default parser) | `crates/symphony/` | `Parser`, `Table`, `Format`, `Event` |
 | Legacy parsers | `crates/tool_parser/`, `crates/reasoning_parser/`, `crates/response_template/` | `ToolParser`, `ReasoningParser`, `ParserFactory` |
 | Tokenizer | `crates/tokenizer/`, `model_gateway/src/workflow/tokenizer_registration.rs`, `model_gateway/src/endpoints/tokenize/` | `Tokenizer`, `TokenizerRegistry`, `StopSequenceDecoder` |
-| KV-cache index | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/worker/kv_event_monitor.rs`, `model_gateway/src/worker/kv_index_backend.rs` | `StringTree`, `TokenTree`, `ChainIndex`, `ShardedChainIndex`, `ReferenceIndexer` |
-| gRPC engine clients | `crates/grpc_client/`, `model_gateway/src/routers/grpc/client.rs` | `GrpcClient`, `TraceInjector` |
+| KV-cache index | `crates/kv_index/`, `crates/radix_tree/`, `model_gateway/src/policies/kv_index/` | `StringTree`, `TokenTree`, `ChainIndex`, `ShardedChainIndex`, `ReferenceIndexer` |
+| gRPC engine clients | `crates/grpc_client/`, `crates/worker/proto/`, `model_gateway/src/routers/grpc/client.rs` | `GrpcClient`, `TraceInjector` |
 | ZMQ direct backend | `crates/engine_zmq_client/`, `crates/engine_zmq_adapter/`, `model_gateway/src/routers/grpc/zmq_client.rs`, `model_gateway/src/routers/grpc/backend_client.rs` | `ZmqEngineClient`, `ZmqDialect`, `BackendClient` |
 | Engine servicers | `crates/engine_servicer/`, `grpc_servicer/` |  |
 | Third-party provider routers | `crates/external_router/`, `model_gateway/src/routers/external.rs`, `model_gateway/src/routers/provider_support.rs` | `ExternalRouter`, `ExternalRouterSpec`, `ExternalContext` |
@@ -68,10 +68,9 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `rust-tests` | pr-test-rust.yml: cargo test, sharded; Postgres and WASM fixtures; vision goldens regenerate |
 | `cargo-audit` | pr-test-rust.yml: advisory audit |
 | `rust-aarch64` | pr-test-rust.yml: cross-build |
-| `benchmarks` | pr-test-rust.yml: genai-bench against mock workers, all policies |
-| `e2e-1gpu-chat` | pr-test-rust.yml: chat suite per engine on one GPU |
-| `e2e-1gpu-chat-symphony` | pr-test-rust.yml: chat suite under the default parser |
-| `e2e-1gpu-chat-rust-servicer` | pr-test-rust.yml: chat suite through crates/engine_servicer |
+| `benchmarks` | pr-test-rust.yml: genai-bench against mock workers, all policies; only in a manual run that sets the workflow's benchmarks input |
+| `e2e-1gpu-chat` | pr-test-rust.yml: chat suite per engine on one GPU, under the default parser (Symphony) and each launcher's default servicer: the Rust one (crates/engine_servicer), TensorRT-LLM's launcher excepted |
+| `e2e-1gpu-chat-python-servicer` | pr-test-rust.yml: the chat cases against the deprecated Python gRPC servicer |
 | `e2e-1gpu-chat-mm-worker` | pr-test-rust.yml: multimodal worker chat |
 | `e2e-1gpu-chat-zmq` | pr-test-rust.yml: single-worker chat replayed over ipc:// |
 | `e2e-2gpu-chat-zmq-dp` | pr-test-rust.yml: grouped ZMQ engines |
@@ -86,7 +85,6 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `benchmark-radix-tree` | benchmark-radix-tree.yml: on crates/kv_index changes |
 | `radix-tree-fuzz` | radix-tree-fuzz.yml |
 | `symphony-fuzz` | symphony-fuzz.yml |
-| `benchmark-tool-parser` | benchmark-tool-parser.yml |
 | `benchmark-tokenizer` | benchmark-tokenizer.yml |
 | `ci-tooling-tests` | ci-tooling-tests.yml: scripts/tests |
 | `bellwether-fixtures` | bellwether-fixtures.yml: recorded parser corpora |
@@ -101,14 +99,14 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 
 ## Tokenizer registration
 
-gRPC/ZMQ workers are tokenized in the gateway. Each non-HTTP local worker submits `Job::AddTokenizer` (path chain: label `tokenizer_path` → label `model_path` → `--tokenizer-path` → `--model-path`, `workflow/steps/local/submit_tokenizer_job.rs`); `LoadTokenizerStep` loads locally, else streams a healthy gRPC worker's `GetTokenizer` bundle (the ZMQ lane serves none, so `--model-path` is required there). `/readiness` returns 503 until every healthy gRPC/ZMQ worker's tokenizer is registered (`health.rs`) unless `--disable-tokenizer-autoload`. Crate: `crates/tokenizer` (package `llm-tokenizer`): HF and tiktoken backends, Jinja chat templates plus native renderers in `encoders/` picked from `config.json::architectures`, EOS/stop decoding, an L0/L1 encode cache.
+gRPC/ZMQ workers are tokenized in the gateway. Each non-HTTP local worker submits `Job::AddTokenizer` (path chain: label `tokenizer_path` → label `model_path` → `--tokenizer-path` → `--model-path`, `workflow/steps/local/submit_tokenizer_job.rs`); `LoadTokenizerStep` loads locally, else streams a healthy gRPC worker's `GetTokenizer` bundle (the ZMQ lane serves none, so `--model-path` is required there). `/readiness` returns 503 until every healthy gRPC/ZMQ worker's tokenizer is registered (`server/health.rs`) unless `--disable-tokenizer-autoload`. Crate: `crates/tokenizer` (package `llm-tokenizer`): HF and tiktoken backends, Jinja chat templates plus native renderers in `encoders/` picked from `config.json::architectures`, EOS/stop decoding, an L0/L1 encode cache.
 
 ## ZMQ direct backend constraints
 
 - SMG binds the `tcp://` handshake and `ipc://` data sockets; the engine dials in. `ConnectionMode::from_url` classifies `ipc://` as `Zmq`; `uses_grpc_pipeline()` is true for gRPC and ZMQ.
 - Dialects (`crates/engine_zmq_adapter/src/client.rs::ZmqDialect`): `Vllm`, `TokenSpeed`, `Sglang`, `Trtllm`, a closed set; every match writes all arms, no wildcard.
 - Wire structs in `crates/engine_zmq_client/src/protocol/` are positional msgpack: field order is the contract, append only.
-- The handshake is never awaited on a request or probe path: `spawn_zmq_connect_driver` (`worker/basic.rs`) connects in the background and the `WorkerConnected` signal promotes the worker; misconfiguration is rejected in `create_worker.rs` (`validate_zmq_*`), not at connect time.
+- The handshake is never awaited on a request or probe path: `spawn_zmq_connect_driver` (`crates/worker/src/identity/basic.rs`) connects in the background and the `WorkerConnected` signal promotes the worker. Misconfiguration is rejected at registration, not at connect time: `validate_zmq_handshake_override` and `validate_zmq_worker_type` in `crates/worker/src/workflow/create_worker.rs`, `validate_zmq_handshake_address` in the gateway's `check_local_worker.rs`.
 - Token-only wire: string stops and EOS are resolved frontend-side (`engine_zmq_adapter/src/{stops,eos}.rs`, `fold_tokenizer_eos_backstop`); `n > 1` is fanned out (`fanout.rs`). Metrics label `connection_mode="zmq"`.
 
 ## E2E markers

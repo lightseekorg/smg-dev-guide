@@ -1,6 +1,6 @@
 ---
 recipe: tenancy-feature
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - model_gateway/src/tenant/
@@ -17,7 +17,7 @@ exemplars:
 Every serving request carries a `RouteRequestMeta` (alias `TenantRequestMeta`, `middleware/mod.rs`) whose `TenantKey` (`Arc<str>` newtype) is the `Display` of a `TenantIdentity` (`model_gateway/src/tenant/mod.rs`): `auth:<id>`, `header:<id>`, `ip:<addr>`, `anonymous`, or an `Explicit(key)` passed through verbatim for admin targets. `TenantKey`, `RouteRequestMeta` and `storage_tenant` are defined in `crates/external_router/src/tenant.rs` and re-exported by `tenant/mod.rs`. `auth_middleware` (`middleware/auth.rs`) runs first and inserts `DataPlaneCaller`; `middleware/tenant_resolution.rs` then resolves the key. Features read the resolved key — never a header.
 
 Not this recipe:
-- Per-tenant API keys: `TenantApiKeyEntry { tenant_id, key }` in `RouterConfig.tenant_api_keys` (`config/types.rs`; CLI `--tenant-api-key <id>:<key>`, repeatable, or `--tenant-api-keys-file`, `main.rs::parse_tenant_api_key`; builder `.tenant_api_keys(..)`) already resolves to `auth:<tenant_id>` through `AuthConfig::with_tenant_keys`, validated by `config/validation.rs::validate_tenant_api_keys`; `server.rs` passes it as `serving_auth_config` and a shared-key-only `admin_auth_config` to `build_app`, so tenant keys never reach admin or worker routes.
+- Per-tenant API keys: `TenantApiKeyEntry { tenant_id, key }` in `RouterConfig.tenant_api_keys` (`config/types.rs`; CLI `--tenant-api-key <id>:<key>`, repeatable, or `--tenant-api-keys-file`, parsed by `parse_tenant_api_key` in `model_gateway/src/config/secrets.rs`, which `cli/configure.rs` calls; builder `.tenant_api_keys(..)`) already resolves to `auth:<tenant_id>` through `AuthConfig::with_tenant_keys`, validated by `config/validation.rs::validate_tenant_api_keys`; `server.rs` passes it as `serving_auth_config` and a shared-key-only `admin_auth_config` to `build_app`, so tenant keys never reach admin or worker routes.
 - Tenant rate-limit policy (`rate-limit-feature`) and the scheduler's `max_class` clamp (`scheduler-feature`).
 
 ## Inputs
@@ -67,7 +67,7 @@ Trap: a branch placed after the IP fallback is unreachable for any client with a
 
 ### B3. Config for a gated or named source
 
-File: `model_gateway/src/config/types.rs` — Do: add a `#[serde(default)]` field to `TenantResolutionConfig { trust_tenant_header, tenant_header_name }` (flags `--trust-tenant-header`, `--tenant-header-name` in `main.rs`), plumb it per @config-plumbing.md, read it in `TenantResolutionState::from_config` and validate in `config/validation.rs::validate_tenant_resolution`.
+File: `model_gateway/src/config/types.rs` — Do: add a `#[serde(default)]` field to `TenantResolutionConfig { trust_tenant_header, tenant_header_name }` (flags `--trust-tenant-header`, `--tenant-header-name` in `cli/mod.rs`), plumb it per @config-plumbing.md, read it in `TenantResolutionState::from_config` and validate in `config/validation.rs::validate_tenant_resolution`.
 Verify: `cargo test -p smg config::validation tenant`
 
 ### Gate

@@ -1,6 +1,6 @@
 ---
 recipe: multimodal-feature
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - crates/multimodal/src/
@@ -37,7 +37,7 @@ Not this recipe:
 
 ### 1. Implement the processor
 
-File: `crates/multimodal/src/vision/processors/<model>.rs` — Do: implement `VisionPreProcessor`: `default_mean` / `default_std`; `preprocess(&self, images: &[DynamicImage]) -> Result<PreprocessedEncoderInputs, TransformError>` (resize and normalize with `vision/transforms.rs`, then `PreprocessedEncoderInputs::new(encoder_input, feature_token_counts, item_sizes)` — `new` takes any array through `From<Array<f32, D>> for EncoderInput`, so 4D `[B,C,H,W]` and 5D like Phi3's `[B,num_crops+1,C,H,W]` share one constructor; side tensors go in with `.with_extra(key, ModelSpecificValue)`); `calculate_num_tokens(&self, width, height) -> Result<usize, TransformError>`; `model_name`. Take sizes from the HF config the spec hands you (`PreProcessorConfig::get_target_size`, `get_patch_size`), as `Phi3VisionProcessor::with_normalization_of` does. Video needs `preprocess_video` / `preprocess_video_rgb`, whose defaults return `TransformError::ShapeError`.
+File: `crates/multimodal/src/vision/processors/<model>.rs` — Do: implement `VisionPreProcessor`: `default_mean` / `default_std`; `preprocess(&self, images: &[&DynamicImage]) -> Result<PreprocessedEncoderInputs, TransformError>` (resize and normalize with `vision/transforms.rs`, then `PreprocessedEncoderInputs::new(encoder_input, feature_token_counts, item_sizes)` — `new` takes any array through `From<Array<f32, D>> for EncoderInput`, so 4D `[B,C,H,W]` and 5D like Phi3's `[B,num_crops+1,C,H,W]` share one constructor; side tensors go in with `.with_extra(key, ModelSpecificValue)`); `calculate_num_tokens(&self, width, height) -> Result<usize, TransformError>`; `model_name`. Take sizes from the HF config the spec hands you (`PreProcessorConfig::get_target_size`, `get_patch_size`), as `LlavaProcessor::with_preprocessor_config` does (`vision/processors/llava.rs`). Video needs `preprocess_video` / `preprocess_video_rgb`, whose defaults return `TransformError::ShapeError`.
 Verify: `cargo test -p llm-multimodal vision::processors::<model>` → the module's unit tests pass.
 Trap: mean, std or patch size hardcoded in `preprocess` compiles, and the model's `preprocessor_config.json` is then ignored without a warning.
 
@@ -45,7 +45,7 @@ Trap: mean, std or patch size hardcoded in `preprocess` compiles, and the model'
 
 File: `crates/multimodal/src/vision/processors/mod.rs` — Do: add `pub mod <model>;` and `pub use <model>::<Model>Processor;`. There is no processor registry: the spec's `vision_processor()` (or `audio_processor()`) constructs it.
 Verify: `cargo check -p llm-multimodal`
-Trap: a processor nobody constructs is dead code that compiles — `Phi4VisionProcessor` and `PixtralProcessor` ship with no spec and no prompt-expansion contract.
+Trap: a processor nobody constructs compiles and serves no model.
 
 ### 3. Implement the spec
 
@@ -55,8 +55,8 @@ File: `crates/multimodal/src/registry/<model>.rs` — Do: implement `ModelProces
 fn vision_processor(&self, _cfg: &Value, pre: &PreProcessorConfig, modality: Modality)
     -> RegistryResult<Box<dyn VisionPreProcessor>> {
     match modality {
-        Modality::Image => Ok(Box::new(<Model>Processor::new().with_normalization_of(pre))),
-        _ => Err(ModelRegistryError::UnsupportedModality { spec: self.name(), modality }),
+        Modality::Image => Ok(Box::new(<Model>Processor::from_preprocessor_config(pre))),
+        _ => Err(ModelRegistryError::unsupported(self.name(), modality)),
     }
 }
 fn prompt_replacements(&self, m: &ModelMetadata, p: &PreprocessedEncoderInputs)
@@ -108,7 +108,7 @@ Run `smg:contribute`. Clippy runs `--all-features`, which enables `opencv-video`
 
 - `field_layouts` defaults to `{"pixel_values": Batched}` and any key not listed is shared — replicated to every item (`crates/engine_zmq_adapter/src/multimodal.rs`: `MmField::Batched` indexes row i, `MmFlatField` slices by the sizes tensor, the rest is shared). Declare every per-item `model_specific` side tensor `Batched` (Phi3: `image_sizes`; Qwen3-VL: `image_grid_thw`, `patches_per_image`), keep `FieldLayout::flat("patches_per_image")` for a patchified `pixel_values`, and key the logical `"pixel_values"` even though the field is `encoder_input`. Multi-modality specs override `encoder_field_layouts_for(modality) -> EncoderFieldLayouts` (`qwen3_vl.rs`, `qwen3_omni.rs`, `qwen3_asr.rs`, `inkling.rs`, `nemotron_omni.rs`, `minimax_m3.rs`); the default bridges through `EncoderFieldLayouts::from_legacy_fields`.
 - `modality_limits` is a default: `validate_media_request` lets `SMG_IMAGE_MAX_COUNT` / `SMG_VIDEO_MAX_COUNT` / `SMG_AUDIO_MAX_COUNT` raise or lower it but never enables an undeclared modality (`limit_override_does_not_enable_undeclared_modality`).
-- Types (`crates/multimodal/src/lib.rs` exports): `MediaContentPart` is `Text | ImageUrl | ImageData | ImageEmbeds | AudioUrl | AudioData | VideoUrl | VideoData` (`types.rs`), not `ChatContentPart`; `Modality` is `Image | ImageEmbeds | Audio | Video`; the tracker yields `TrackerOutput`, not `MultiModalInputs`.
+- Types (`crates/multimodal/src/lib.rs` exports): `MediaContentPart` is `Text | ImageUrl | ImageBase64 | ImageData | ImageEmbeds | AudioUrl | AudioBase64 | AudioData | VideoUrl | VideoData` (`types.rs`), not `ChatContentPart`; `Modality` is `Image | ImageEmbeds | Audio | Video`; the tracker yields `TrackerOutput`, not `MultiModalInputs`.
 - All media flows through `MediaConnector` and `MediaConnectorConfig`: `allowed_domains`; `allowed_local_media_path` gates `MediaSource::File` (else `MediaConnectorError::DisallowedLocalPath`); `fetch_timeout` 10 s, `video_fetch_timeout` 30 s. `fetch_video(.., VideoFetchConfig { min_frames, max_frames, sample_fps, .. })` returns `Arc<VideoClip>`; bytes are Blake3-hashed (`hasher.rs`) for dedup.
-- Fetch path: `MediaConnector::fetch_image(MediaSource::{Url,DataUrl,InlineBytes,File}, ImageFetchConfig { detail, .. }) -> Arc<ImageFrame>` (fields `raw_bytes`, `detail`, `source`, `hash`; the decoded `DynamicImage` is private); the tracker emits `TrackerOutput { data: MultiModalData, uuids: MultiModalUUIDs }`.
+- Fetch path: `MediaConnector::fetch_image(MediaSource::{Url,DataUrl,Base64,InlineBytes,File}, ImageFetchConfig { detail, .. }) -> Arc<ImageFrame>` (fields `raw_bytes`, `detail`, `source`, `hash`; the decoded `DynamicImage` is private); the tracker emits `TrackerOutput { data: MultiModalData, uuids: MultiModalUUIDs }`.
 - `PreprocessedEncoderInputs` geometry accessors (`channels`, `height`, `width`) error on anything but 4D/5D input; `batch_size` and `total_feature_tokens` always work.

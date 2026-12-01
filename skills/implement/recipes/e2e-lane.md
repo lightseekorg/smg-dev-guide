@@ -1,6 +1,6 @@
 ---
 recipe: e2e-lane
-verified: 176ce3ae88f7f857441853c7dc2e087e3277b5c0
+verified: c75b44dee16c6b1d7c1f070be1494e96923ec12b
 level: anchors
 watch:
   - e2e_test/fixtures/
@@ -34,7 +34,7 @@ Not this recipe:
 | Engines and GPU tier | `@pytest.mark.engine("sglang", "vllm")`, `@pytest.mark.gpu(1)` | the lane rows that select the class: an engine's row of a lane whose `gpu_tier` matches |
 | Model id | `meta-llama/Llama-3.2-1B-Instruct` | `@pytest.mark.model`; a key of `MODEL_SPECS` (`e2e_test/infra/model_specs.py`) |
 | Backend param | `grpc`, `http`, `pd_grpc`, `("epd_grpc", (1, 1, 1))`, `openai` | the `setup_backend` parametrize value; the wire filters read it |
-| Lane id and area | `e2e-1gpu-chat-symphony`, `chat-completions` | the job key in `pr-test-rust.yml`; the `skip-chat-completions` output its `if:` reads |
+| Lane id and area | `e2e-1gpu-chat-python-servicer`, `chat-one-engine` | the job key in `pr-test-rust.yml`; the `skip-chat-one-engine` output its `if:` reads |
 | Lane knob | `E2E_PARSER` | an `e2e-gpu-job.yml` input, its `env:` line, a getter in `e2e_test/infra/constants.py` |
 
 ## Steps
@@ -65,7 +65,7 @@ Trap: a knob the job never exports is unset on every lane, so CI only ever runs 
 
 ### 5. Add the lane job
 
-File: `.github/workflows/pr-test-rust.yml` — Do: copy the nearest sibling (`e2e-1gpu-chat-symphony` is a one-knob variant of `e2e-1gpu-chat`; `e2e-2gpu-pd` a matrix behind a prerequisite lane). Keep the `if:` shape: `always() && !cancelled()`, the prerequisite's `result == 'success'`, `needs.detect-changes.result == 'success'` on a pull request, and `needs.detect-changes.outputs.skip-<area> != 'true'`; `uses: ./.github/workflows/e2e-gpu-job.yml` with `engine`, `gpu_tier`, `runner` (`vars.SMG_RUNNER_GPU_1 || '1-gpu-h100'`), `timeout`, `test_timeout`, `test_dirs`, `min_selected`, `secrets: inherit`; a matrix row the paths do not reach passes `enabled: false`. A CPU lane is an inline job (`e2e-cpu-mock`) or a workflow of its own with `on.pull_request.paths` (`e2e-mcp-mock.yml`).
+File: `.github/workflows/pr-test-rust.yml` — Do: copy the nearest sibling (`e2e-1gpu-chat-python-servicer` is a variant of `e2e-1gpu-chat`: `servicer_impl: python` and two more test files; `e2e-2gpu-pd` a matrix behind a prerequisite lane). Keep the `if:` shape: `always() && !cancelled()`, the prerequisite's `result == 'success'`, `needs.detect-changes.result == 'success'` on a pull request, and `needs.detect-changes.outputs.skip-<area> != 'true'`; `uses: ./.github/workflows/e2e-gpu-job.yml` with `engine`, `gpu_tier`, `runner` (`vars.SMG_RUNNER_GPU_1 || '1-gpu-h100'`), `timeout`, `test_timeout`, `test_dirs`, `min_selected`, `secrets: inherit`; a matrix row the paths do not reach passes `enabled: false`. A CPU lane is an inline job (`e2e-cpu-mock`) or a workflow of its own with `on.pull_request.paths` (`e2e-mcp-mock.yml`).
 Verify: `python3 -c "import yaml, sys; yaml.safe_load(open(sys.argv[1]))" .github/workflows/pr-test-rust.yml` → no output; the pull request's run shows the job under its `name:`.
 Trap: `timeout` caps the job and `test_timeout` the pytest step; a job cap under setup plus the step ends `cancelled` with its cases passing, and `finish` fails `cancelled` like `failure`.
 
@@ -90,6 +90,6 @@ Run `smg:contribute`.
 - Tests read lane variables through the `e2e_test/infra/constants.py` getters (`get_runtime`, `get_connection_mode_override`, `effective_parser`), not a bare `os.environ.get("E2E_...")`: blank means the default and a wrong value raises when first read.
 - Every dropped item goes through `pytest_deselected` and a counter in the `e2e selection:` line; a filter that drops silently hides a shrinking lane.
 - `test_dirs` is what the lane runs; `e2e-gpu-job.yml` adds `--ignore` for `e2e_test/benchmarks` and `e2e_test/bindings_go` and the lane's own `test_filter`, nothing else.
-- The sglang row of `e2e-1gpu-chat`, `e2e-1gpu-chat-rust-servicer` and `e2e-1gpu-gateway` is the representative engine's: the `chat-one-engine` area runs it alone, `chat-completions` every row.
+- The sglang row of `e2e-1gpu-chat`, `e2e-1gpu-chat-python-servicer` and `e2e-1gpu-gateway` is the representative engine's: the `chat-one-engine` area runs it alone, `chat-completions` every row.
 - A PD or EPD topology rides in the `setup_backend` param (`("pd_grpc", (p, d))`) or in `@pytest.mark.workers(prefill=, decode=)`; both are dropped from ZMQ lanes.
 - `pr-test-rust.yml` runs on pull requests against `main` and `release/**` only; the path-triggered workflows (`ci-tooling-tests.yml`, `e2e-mcp-mock.yml`) also run on a pull request against a stacked branch.
