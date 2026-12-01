@@ -11,7 +11,7 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 | Protocol types | `crates/protocols/` | `ChatCompletionRequest`, `CreateMessageRequest`, `WorkerSpec`, `ModelCard`, `ConnectionMode`, `ProviderType` |
 | App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/lib.rs`, `model_gateway/src/version.rs` | `AppContext`, `AppState`, `ServerConfig` |
 | Routing policies | `model_gateway/src/policies/` | `LoadBalancingPolicy`, `PolicyFactory`, `PolicyRegistry`, `SelectWorkerInfo` |
-| Grand Central (policy engine) | `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs` | `PolicySpec`, `StageRegistry`, `RoutingSettings`, `PlaceRequest` |
+| Grand Central (policy engine) | `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs`, `model_gateway/src/routers/common/placement.rs` | `PolicySpec`, `StageRegistry`, `RoutingSettings`, `PlaceRequest` |
 | Routers and dispatch | `model_gateway/src/routers/` | `RouterTrait`, `RouterFactory`, `RequestPipeline`, `BackendClient`, `RequestLease` |
 | Non-routing endpoints | `model_gateway/src/endpoints/` |  |
 | Control plane documents and worker service | `model_gateway/src/admin/` | `AdminDocument`, `Applied`, `AdminJson`, `WorkerService` |
@@ -58,7 +58,7 @@ Read the code with the live map, follow the general pattern (implement → test 
 
 ## CI lanes
 
-Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py" <changed files>` (the gate prints it too).
+Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py" <changed files>` (the gate prints it too). The answer is by area: every area a changed file falls in adds its lanes. A workflow filters by paths of its own (`on.pull_request.paths`, or the `detect-changes` job of `pr-test-rust.yml`), which can be narrower or wider than the area. The workflow file has the last word.
 
 <!-- render:lanes -->
 | Lane | What it runs |

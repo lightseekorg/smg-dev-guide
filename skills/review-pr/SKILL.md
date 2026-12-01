@@ -29,7 +29,7 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 | `crates/protocols/` | `checklists/layering.md`, `checklists/config.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check`, `build-wheel` |
 | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/`, `model_gateway/src/lib.rs`, `model_gateway/src/version.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/policies/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmarks`, `benchmark-policy-selection`, `benchmark-manual-policy` |
-| `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs` | `checklists/grand-central.md` | `rust-lint`, `rust-tests`, `benchmark-grand-central-engine`, `benchmark-policy-store`, `benchmark-policy-store-journal`, `pr-grand-central-image` |
+| `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs`, `model_gateway/src/routers/common/placement.rs` | `checklists/grand-central.md` | `rust-lint`, `rust-tests`, `benchmark-grand-central-engine`, `benchmark-policy-store`, `benchmark-policy-store-journal`, `pr-grand-central-image` |
 | `model_gateway/src/routers/` | `checklists/routing.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-zmq`, `benchmark-request-processing`, `benchmark-stream-state-machines`, `benchmark-gateway-perf` |
 | `model_gateway/src/endpoints/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/admin/` | `checklists/layering.md`, `checklists/worker-lifecycle.md` | `rust-lint`, `rust-tests` |
