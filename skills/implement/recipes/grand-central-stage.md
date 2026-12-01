@@ -40,7 +40,7 @@ Not this recipe:
 
 ## Steps
 
-A preset made of stages the catalog holds already needs steps 7 and 8 alone.
+A preset made of stages the catalog holds already skips steps 1 to 6.
 
 ### 1. Write the stage
 
@@ -94,11 +94,13 @@ Trap: a scorer or a picker allocates nothing per decision (the head of `crates/g
 
 ### 7. A preset, for a new named policy
 
-File: `crates/grand_central/src/policies/<name>.rs`, `crates/grand_central/src/document/spec/presets.rs` — Do: a `profile()` in a file of `policies` that starts with the three filters of `standard_filters`. Then the name in `PRESETS` and its arm in `PolicySpec::preset`.
+File: `crates/grand_central/src/policies/<name>.rs`, `crates/grand_central/src/policies/mod.rs`, `crates/grand_central/src/document/spec/presets.rs` — Do: a `profile()` in a file of `policies` that starts with the three filters of `standard_filters`, and the file's `pub mod` line in `mod.rs`. Then the name in `PRESETS` and its arm in `PolicySpec::preset`.
+
+File: `crates/grand_central/src/document/routing_settings.rs`, `crates/grand_central/src/document/routing_settings/translation.rs` — Do: a preset stands for the gateway policy of its name. Give that policy its variant in `PolicySettings` with its arm in `PolicySettings::name`, and its arm in `write_policy`, which writes its settings into the preset's stages. The gateway's classic policy of that name is @routing-policy.md. The map from its configuration onto the variant is step 6 of @policy-spec-field.md.
 
 File: `crates/grand_central/README.md`, `crates/grand_central/docs/presets.md` — Do: both pages name the presets in the order of `PRESETS`. The README gets a row in its preset table. The presets' page gets a row in its table of scorers and pickers, and the whole spec under its `preset` mark with no `generation` line. That spec raises `PRESETS_DOCUMENTS` in `crates/grand_central/tests/readme.rs` by one.
 
-Verify: `cargo test -p smg-grand-central --test readme`, `cargo test -p smg-grand-central --test allocation_pins` and `cargo test -p smg --lib cli::configure`
+Verify: `cargo test -p smg-grand-central --test readme`, `cargo test -p smg-grand-central --test allocation_pins`, `cargo test -p smg-grand-central --lib document::routing_settings::` and `cargo test -p smg --lib cli::configure`
 
 Trap: the gateway reads every name of `PRESETS` as a `--policy` value (`each_policy_name_on_a_bare_command_line_is_its_preset`). A preset with no gateway policy of its name fails the gateway's tests, not the crate's.
 
