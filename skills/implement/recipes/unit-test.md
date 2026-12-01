@@ -45,7 +45,7 @@ Verify: `ls model_gateway/tests/unit/MOVING.md` → the gateway is in mid-move w
 
 File: the file that the source file's pointer names — Do: read the source file's pointer, most often its last three lines: `#[cfg(test)]`, `#[path = "..."]` and `mod tests;`. Add the case to the file the path names. A path that ends in `tests/mod.rs` names a folder with one file a topic. There the case goes into its topic's file, and a new topic is a new file with its `mod` line in `tests/mod.rs`.
 
-Verify: `cargo test -p <package> --lib <case name>` → `running 1 test` and the case's `ok`. A name that matches no case passes too, with `running 0 tests`.
+Verify: `cargo test -p <package> --lib <case name>` → `running 1 test` and the case's `ok`. A name that matches no case passes too, with `running 0 tests`. A file of a binary takes `--bin <name>` in place of `--lib`: `crates/gateway_perf/src/main.rs` keeps its cases in `tests/unit/main/tests.rs`, and `cargo test -p gateway-perf --bin gateway-perf <case name>` runs one.
 
 Trap: a file under `tests/unit` that no pointer and no `mod` line names is compiled by nobody. Its cases run nowhere, and the test run stays green. The hook faults it.
 
@@ -53,7 +53,7 @@ Trap: a file under `tests/unit` that no pointer and no `mod` line names is compi
 
 File: the source file, then `tests/unit/<the source file's path under src, without .rs>/tests.rs` — Do: three lines at the first level of the source file: `#[cfg(test)]`, `#[path = "..."]` with the path from the source file's own folder, and `mod tests;`. `crates/grand_central/src/stages/pickers.rs` writes `../../tests/unit/stages/pickers/tests.rs`. For a `mod.rs` or a `lib.rs` the place is the folder's. So `crates/grand_central/src/plugins/wit/mod.rs` points at `tests/unit/plugins/wit/tests.rs`. The test file begins with `use super::*;`, as an inline module would.
 
-Verify: `python3 scripts/check_unit_test_layout.py` → no line, exit code 0. Each fault is one line.
+Verify: `python3 scripts/check_unit_test_layout.py` → no line, exit code 0. Each fault is one line. Then run a case of the new file as in step 2.
 
 Trap: the hook faults a test module inside an inline module. Make the inline module a file of its own, and put the pointer at that file's first level.
 
@@ -83,6 +83,6 @@ Run `smg:contribute`. Its `hooks` row runs the layout hook over every file, and 
 - A pointer may name a file of the package's `tests` folder outside `tests/unit` only where a test program of the package loads the same file.
 - A gate is a test gate only where it cannot hold without `test`: the plain `cfg(test)`, or an `all` with such a member. An `any` with another member, or a `not`, gates product code too, so such a module is no test module to the hook.
 - `tests/unit/main.rs` is a fault: cargo reads that file as a test program of its own.
-- The tests under `tests/unit` are still unit tests of the target their source file is built into: a library's run with `--lib`. A case behind a Cargo feature runs only in a build with that feature.
+- The tests under `tests/unit` are still unit tests of the target their source file is built into: a library's run with `--lib`, a binary's with `--bin <name>`. A case behind a Cargo feature, or of a binary that requires one, runs only in a build with that feature.
 - CI runs the Grand Central library once more under `discovery`, for the cases behind that feature (`scripts/ci_rust_tests.sh`).
 - The rule in the guide's words, with the counts at the pin: `skills/craft/structure.md`, "Where code and tests go".
