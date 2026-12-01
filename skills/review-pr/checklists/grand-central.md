@@ -2,6 +2,7 @@
 
 - [ ] A stage's `name()` answers the name it is entered under, and its `needs()` declares every fact it reads (`crates/grand_central/src/engine/framework.rs`). A fact left undeclared may arrive empty, with no error.
 - [ ] A scorer or a picker allocates nothing per decision. `crates/grand_central/tests/allocation_pins.rs` pins every preset's decision at zero.
+- [ ] A decision waits on no lock of the engine's own beyond those that section 5.6 of `crates/grand_central/docs/design.md` lists. A stage that keeps state takes a short lock of its own, such as one shard of the session table.
 - [ ] A filter or a scorer that draws opens its own stream with `Draw::for_stage`. The seed's own stream is the picker's.
 - [ ] `FILTERS`, `SCORERS` and `PICKERS`, the catalog of `StageRegistry::builtin()` and the stage tables of the crate's README and `crates/grand_central/docs/stages.md` name the same stages in one order.
 - [ ] A spec field is never ignored. A bad value is refused by its path (`SpecError::BadField`). What the build cannot run yet is checked in shape and refused as not in this build (`SpecError::NotInBuild`).
