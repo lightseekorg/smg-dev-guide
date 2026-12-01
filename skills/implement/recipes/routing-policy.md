@@ -23,6 +23,7 @@ Not this recipe:
 - `dp_min_token.rs` implements `DPRankLoadPolicy` (`MinimumTokensPolicy`): it selects a DP rank inside one worker, not a worker.
 - `policies/cost/` is cache-aware's internal selection pipeline (filters, scorers and a picker, chosen by the `selection_policy` knob).
 - `cache_namespace.rs` mirrors an engine's prefix-cache partitions so cache-aware keys its affinity under them (a78ec4ab).
+- A stage or a preset of Grand Central, which places the requests under `--grand-central on`: @grand-central-stage.md.
 
 ## Inputs
 
@@ -76,4 +77,6 @@ Run `smg:contribute`.
 - Override `remove_worker(&self, url)` to drop per-worker state: `PolicyRegistry::remove_worker_from_policies` calls every policy under worker churn (`least_load.rs` pins it with `remove_worker_prunes_its_tally`). A policy that books in-flight counts also implements `reconcile_in_flight(worker_url, in_flight)`; the worker monitor calls it once per load poll with the router's live count, so a completion that never arrived is released.
 - Routers select through `PolicyRegistry::select_worker_for_model`. With `routing_key_override.enabled`, keyed requests (`rid_key`, else the routing key) go to a shared sticky `ManualPolicy` for every policy except `manual` / `consistent_hashing` (the two whose `honors_routing_key()` answers true); only in the default `delegate` assignment mode is yours consulted, to place a first-seen or stale key or to respill past `STICKY_INFLIGHT_CAP` (2). The registry matches `name()` literally against the serde rename.
 - `placement.rs` (`routers/common/`) pre-filters unavailable workers unless `policy_filters_unavailable_workers` (`policies/mod.rs`) lists your type; join that allowlist only if you apply `is_available()` yourself (`allowlisted_policies_reject_unavailable_workers` pins it). The ring policies `consistent_hashing.rs` / `prefix_hash.rs` filter on `is_healthy_and_eligible()` instead — health plus the overload veto, no circuit breaker — to keep ring membership stable.
+- Under `--grand-central on` the same flags place by a policy spec. `RouterConfig::policy_document` (`model_gateway/src/config/policy_document.rs`) maps the configuration onto `RoutingSettings` field by field, with no `..`. So a new field of a `PolicyConfig` variant does not build until the map carries it.
+- Every flag under the `Routing Policy` and `PD Disaggregation` headings is listed in `ROUTING_FLAGS` (`model_gateway/tests/unit/cli/configure/tests.rs`) with what the spec makes of it. Where the field lands in a spec: @policy-spec-field.md, step 6.
 - State must be `Send + Sync` (`AtomicUsize`, `DashMap`); never `.unwrap()` on worker access or hold a lock across `select_worker`. 10 impls match the 10 `PolicyConfig` variants (random, round_robin, passthrough, power_of_two, cache_aware, least_load, bucket, manual, consistent_hashing, prefix_hash); copy an existing one rather than inventing API.

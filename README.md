@@ -6,8 +6,8 @@ Works with **Claude Code** (as a plugin, with hooks and subagents), and with **C
 
 | Skill | Use it to | First read |
 |---|---|---|
-| `smg:map` | orient: a **live** crate map read from the checkout, the seven invariants, the area table (path → recipe → review checklist) | 60 lines + the live map |
-| `smg:implement` | build: a detection table routes to one of **27 recipes**; every step has a file, a verify command and the silent trap; exemplar commits show the full file set a real change touched | 60 lines + a recipe (~100) |
+| `smg:map` | orient: a **live** crate map read from the checkout, the eight invariants, the area table (path → recipe → review checklist) | 60 lines + the live map |
+| `smg:implement` | build: a detection table routes to one of **30 recipes**; every step has a file, a verify command and the silent trap; exemplar commits show the full file set a real change touched | 60 lines + a recipe (~100) |
 | `smg:craft` | write it the way the maintainers do: vocabulary (sides, role, pool), performance discipline, interface design, structure, release notes and announcements; five evidence-backed references | 50 lines |
 | `smg:review-pr` | review: changed files map to per-subsystem checklists (with anti-patterns); error handling, testing and craft always apply; REVIEW.md markers with `file:line` | 70 lines + matched checklists |
 | `smg:contribute` | ship: the whole pre-PR gate as **one command** (`scripts/gate.sh`), clippy and tests scoped to the crates the diff touches, that also prints the CI lanes a diff triggers and checks vocabulary | 55 lines |
@@ -85,7 +85,7 @@ Skills reference `${CLAUDE_PLUGIN_ROOT}/scripts/...`. Elsewhere, run the same sc
 
 ## Recipes (`skills/implement/recipes/`)
 
-config-plumbing · routing-policy · symphony-format (new model support) · tool-parser, reasoning-parser (legacy lane) · tokenizer · bindings-update · http-endpoint · protocols-profile · discovery-provider · discovery-feature · grpc-backend · zmq-backend · engine-servicer · storage-backend · wasm-plugin · auth-feature · observability-feature · mesh-feature · mcp-feature · kv-index-feature · multimodal-feature · provider-api · scheduler-feature · tenancy-feature · rate-limit-feature · e2e-lane
+config-plumbing · routing-policy · grand-central-stage · policy-spec-field · symphony-format (new model support) · tool-parser, reasoning-parser (legacy lane) · tokenizer · bindings-update · http-endpoint · protocols-profile · discovery-provider · discovery-feature · grpc-backend · zmq-backend · engine-servicer · storage-backend · wasm-plugin · auth-feature · observability-feature · mesh-feature · mcp-feature · kv-index-feature · multimodal-feature · provider-api · scheduler-feature · tenancy-feature · rate-limit-feature · e2e-lane · unit-test
 
 One shape for all: front matter (`verified`, `level`, `watch`, `exemplars`), a four-line context, Inputs, numbered Steps (`File` · `Do` · `Verify` · `Trap`), Rules. `scripts/lint_guide.py` enforces it.
 

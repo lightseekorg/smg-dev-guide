@@ -11,6 +11,7 @@ On-demand notes behind `SKILL.md`. Tables marked as rendered come from `data/sub
 | Protocol types | `crates/protocols/` | `ChatCompletionRequest`, `CreateMessageRequest`, `WorkerSpec`, `ModelCard`, `ConnectionMode`, `ProviderType` |
 | App wiring and server | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `AppContext`, `AppState`, `ServerConfig` |
 | Routing policies | `model_gateway/src/policies/` | `LoadBalancingPolicy`, `PolicyFactory`, `PolicyRegistry`, `SelectWorkerInfo` |
+| Grand Central (policy engine) | `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs` | `PolicySpec`, `StageRegistry`, `RoutingSettings`, `PlaceRequest` |
 | Routers and dispatch | `model_gateway/src/routers/` | `RouterTrait`, `RouterFactory`, `RequestPipeline`, `BackendClient`, `RequestLease` |
 | Non-routing endpoints | `model_gateway/src/endpoints/` |  |
 | Admission | `model_gateway/src/middleware/scheduler/`, `model_gateway/src/middleware/concurrency.rs`, `model_gateway/src/middleware/token_bucket.rs` | `PriorityScheduler`, `SchedulerPermit`, `AdmissionMode`, `ConcurrencyLimitLayer`, `TokenBucket` |
@@ -84,6 +85,10 @@ Which lanes a change triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py"
 | `e2e-mcp-mock` | e2e-mcp-mock.yml: MCP against a mock server |
 | `benchmark-radix-tree` | benchmark-radix-tree.yml: on crates/kv_index changes |
 | `radix-tree-fuzz` | radix-tree-fuzz.yml |
+| `benchmark-grand-central-engine` | benchmark-grand-central-engine.yml: the engine's benches against the base branch, on crates/grand_central/src changes; fails on a gated regression |
+| `benchmark-policy-store` | benchmark-policy-store.yml: the store's view bench, gated the same way |
+| `benchmark-policy-store-journal` | benchmark-policy-store-journal.yml: the store's journal bench, gated the same way |
+| `pr-grand-central-image` | pr-grand-central-image.yml: the controller image builds and starts, and the chart's controller cases run on its binary |
 | `symphony-fuzz` | symphony-fuzz.yml |
 | `benchmark-tokenizer` | benchmark-tokenizer.yml |
 | `ci-tooling-tests` | ci-tooling-tests.yml: scripts/tests |

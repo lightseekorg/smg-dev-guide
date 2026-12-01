@@ -29,6 +29,7 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 | `crates/protocols/` | `checklists/layering.md`, `checklists/config.md` | `rust-lint`, `rust-tests`, `grpc-proto-build-check`, `build-wheel` |
 | `model_gateway/src/app_context.rs`, `model_gateway/src/server.rs`, `model_gateway/src/server/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/policies/` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmarks` |
+| `crates/grand_central/`, `examples/grand-central/`, `model_gateway/src/config/policy_document.rs`, `model_gateway/src/routers/common/place_request.rs` | `checklists/routing.md` | `rust-lint`, `rust-tests`, `benchmark-grand-central-engine`, `benchmark-policy-store`, `benchmark-policy-store-journal`, `pr-grand-central-image` |
 | `model_gateway/src/routers/` | `checklists/routing.md`, `checklists/layering.md` | `rust-lint`, `rust-tests`, `e2e-1gpu-chat`, `e2e-1gpu-chat-zmq` |
 | `model_gateway/src/endpoints/` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
 | `model_gateway/src/middleware/scheduler/`, `model_gateway/src/middleware/concurrency.rs`, `model_gateway/src/middleware/token_bucket.rs` | `checklists/layering.md` | `rust-lint`, `rust-tests` |
