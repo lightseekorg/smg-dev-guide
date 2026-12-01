@@ -66,7 +66,7 @@ File: `crates/grand_central/src/stages/registry.rs` — Do: an entry in `StageRe
 
 File: `crates/grand_central/src/document/spec/validate/profile.rs` — Do: build a typed stage from its record in `scorer_of`, `filter_of` or `picker_of`, and refuse a bad value by the path of its field. For a reserved name this is the whole step: its arm answers `Resolved::Built` where it answered `Resolved::NotInBuild`.
 
-Verify: `cargo test -p smg-grand-central --lib stages::registry::`
+Verify: `cargo test -p smg-grand-central --lib stages::registry::` and `cargo test -p smg-grand-central --lib document::spec::`
 
 Trap: a stage whose `name()` answers another name than its entry is refused in every spec that names it (`misnamed`).
 

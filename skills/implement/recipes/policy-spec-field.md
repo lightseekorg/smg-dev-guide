@@ -83,7 +83,7 @@ File: `crates/grand_central/src/document/routing_settings.rs`, `crates/grand_cen
 
 File: `model_gateway/src/config/policy_document.rs` — Do: map the gateway's configuration onto that field. The map takes each policy, each mode and the sticky override apart field by field, with no `..`. So a setting added to one of them does not build until the map carries it.
 
-Verify: `cargo test -p smg --lib cli::configure`, then `smg --print-policy-spec` with the routing flags prints the spec they mean.
+Verify: `cargo test -p smg-grand-central --lib document::routing_settings::`, `cargo test -p smg --lib config::policy_document` and `cargo test -p smg --lib cli::configure`. Then `smg --print-policy-spec` with the routing flags prints the spec they mean.
 
 Trap: the gateway lists every flag under the `Routing Policy` and `PD Disaggregation` headings in `ROUTING_FLAGS` (`model_gateway/tests/unit/cli/configure/tests.rs`), each with what the spec makes of it: `lands`, `deferred`, `refused` or `kept`. A flag left out fails `every_routing_flag_lands_is_refused_by_name_or_is_kept_with_its_reason`.
 
@@ -91,7 +91,7 @@ Trap: the gateway lists every flag under the `Routing Policy` and `PD Disaggrega
 
 File: `crates/grand_central/tests/unit/document/spec/tests.rs` — Do: the field's bad shapes are refused at their paths (`bad_field`), and a spec that states it validates. Each thing still refused is named by its path and words (`not_in_build`). The engine's cases stand under `crates/grand_central/tests/unit/engine/`, beside the part that reads the built form. The layout: @unit-test.md.
 
-Verify: `cargo test -p smg-grand-central --lib document::spec::` and `cargo test -p smg-grand-central --test document`
+Verify: `cargo test -p smg-grand-central --lib document::spec::`, `cargo test -p smg-grand-central --lib engine::framework::` and `cargo test -p smg-grand-central --test document`
 
 Trap: two lists name the corpus items this build still refuses, each with the validator's words: `NOT_IN_BUILD` in `crates/grand_central/tests/document/corpus.rs` and in the gateway's test file of step 6. Both fail once an item validates or the words change.
 

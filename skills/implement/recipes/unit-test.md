@@ -53,7 +53,7 @@ Trap: a file under `tests/unit` that no pointer and no `mod` line names is compi
 
 File: the source file, then `tests/unit/<the source file's path under src, without .rs>/tests.rs` — Do: three lines at the first level of the source file: `#[cfg(test)]`, `#[path = "..."]` with the path from the source file's own folder, and `mod tests;`. `crates/grand_central/src/stages/pickers.rs` writes `../../tests/unit/stages/pickers/tests.rs`. For a `mod.rs` or a `lib.rs` the place is the folder's. So `crates/grand_central/src/plugins/wit/mod.rs` points at `tests/unit/plugins/wit/tests.rs`. The test file begins with `use super::*;`, as an inline module would.
 
-Verify: `python3 scripts/check_unit_test_layout.py` → no line, exit code 0. Each fault is one line.
+Verify: `python3 scripts/check_unit_test_layout.py` → no line, exit code 0. Each fault is one line. Then run a case of the new file as in step 2.
 
 Trap: the hook faults a test module inside an inline module. Make the inline module a file of its own, and put the pointer at that file's first level.
 
