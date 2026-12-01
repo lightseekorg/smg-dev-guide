@@ -63,7 +63,7 @@ REPORT  one finding per bullet: 🔴 Important (bug, fix before merge) · 🟡 N
 | `deploy/` | `checklists/config.md` | `build-wheel`, `pr-helm` |
 <!-- /render -->
 
-Files under none of these paths get sections 7–9 only. A PR touching three or more areas, or adding new types, also gets the architecture questions below.
+A unit test under a package's `tests/unit` maps as the source file it tests does: read `src` for `tests/unit` in its path. Files under none of these paths get sections 7–9 only. A PR touching three or more areas, or adding new types, also gets the architecture questions below.
 
 ## 7. Error handling (always)
 

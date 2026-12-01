@@ -6,6 +6,9 @@ line, as gate.sh passes them), or (with neither) from `git diff --name-only <mer
 origin/main> HEAD` plus the working tree inside the SMG checkout found from the cwd (or --smg).
 Used by gate.sh for its lanes row and by agents to size a change before they start.
 
+A unit test that its package keeps under `tests/unit` maps as the source file it tests does:
+`model_gateway/tests/unit/server/tls/tests.rs` falls in the area of `model_gateway/src/server/`.
+
   lanes.py [--smg PATH] [--format text|json] [FILES... | -]
 """
 from __future__ import annotations
@@ -57,6 +60,28 @@ def matches(path: str, prefix: str) -> bool:
     return path == prefix or path.startswith(prefix + "/")
 
 
+UNIT = "/tests/unit/"
+
+
+def in_area(path: str, prefix: str) -> bool:
+    """Whether `path` falls under the area path `prefix`, by itself or as the unit test of a file there.
+
+    A package that keeps its unit tests under `tests/unit` mirrors `src` in that folder (SMG's
+    CONTRIBUTING.md, "Where a module's tests live"): the tests of `src/a/b.rs` stand in the folder
+    `tests/unit/a/b/`. So a test is read at its source's place, and an area path that names the one
+    file `b.rs` takes the folder `b/` of its tests too. An area path that names a `lib.rs` or a
+    `mod.rs` is not followed this way: the tests of such a file stand in its folder's own place."""
+    if matches(path, prefix):
+        return True
+    package, unit, rest = path.partition(UNIT)
+    if not unit:
+        return False
+    source = f"{package}/src/{rest}"
+    if matches(source, prefix):
+        return True
+    return prefix.endswith(".rs") and source.startswith(prefix[: -len(".rs")] + "/")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="*", help="changed paths relative to the checkout root; '-' reads them from stdin")
@@ -78,7 +103,7 @@ def main() -> int:
         except BaseNotFound:
             print(f"lanes.py: no merge base with {args.base} (fetch it, pass --base, or name the files)", file=sys.stderr)
             return 2
-    areas = [a for a in data["areas"] if any(matches(f, p) for f in files for p in a["paths"])]
+    areas = [a for a in data["areas"] if any(in_area(f, p) for f in files for p in a["paths"])]
     lanes = sorted({l for a in areas for l in a["lanes"]})
     checklists = sorted({c for a in areas for c in a["checklists"]})
     recipes = sorted({a["recipe"] for a in areas if a.get("recipe")})
