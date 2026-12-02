@@ -40,13 +40,13 @@ Trap: a wrong terminal classifies calls as content without any error; take marke
 
 ### 2. Register
 
-File: `crates/symphony/src/formats/registry.rs` — Do: a row in the `tables!` macro (`Variant => "<family>", <family>;`), which spells the variant, the operator-facing name and the builder once. File: `src/formats/mod.rs` — Do: `pub mod` + `pub use`. File: `src/formats/groups.json` — Do: one line per checkpoint group, `{"model": "org/Primary", "also": [...], "table": "<family>", "opener": ..., "after": ...}`; the build script compiles it into `GROUPS`.
+File: `crates/symphony/src/formats/registry.rs` — Do: a row in the `tables!` macro (`Variant => "<family>", <family>;`), which spells the variant, the operator-facing name and the builder once; the builder also joins the import list above the macro. File: `src/formats/mod.rs` — Do: `pub mod` + `pub use`. File: `src/formats/groups.json` — Do: one line per checkpoint group, `{"model": "org/Primary", "also": [...], "table": "<family>", "opener": ..., "after": ...}`, at its place in bellwether's slug order (the head comment of `crates/symphony/build.rs`) and never at the end; the build script compiles it into `GROUPS`.
 Verify: `cargo test -p smg-symphony registry`
 Trap: without a `groups.json` line `formats::for_model` never returns the table and the model keeps the legacy parsers. The lookup matches the repository name exactly, so a quantized or renamed checkpoint (`Qwen3-8B-FP8`) needs an `also` entry.
 
 ### 3. Contract subject and robustness
 
-File: `crates/symphony/tests/parser/contract.rs` — Do: a `Subject { name, new, outputs, table: Some(Table::<Family>) }` with a handful of outputs in the family's syntax; `every_registry_table_has_a_subject` refuses a table without one. `tests/parser/robustness.rs` picks the table up on its own.
+File: `crates/symphony/tests/parser/contract.rs` — Do: a `Subject { name, new, outputs, table: Some(Table::<Family>) }` with a handful of outputs in the family's syntax; `every_registry_table_has_a_subject` refuses a table without one. `tests/parser/robustness.rs` picks the table up on its own. A call the template writes with no arguments joins `CALLS_WITHOUT_ARGUMENTS` of `contract.rs`, under the subject's name.
 Verify: `cargo test -p smg-symphony --test parser_tests`
 
 ### 4. Corpus rows

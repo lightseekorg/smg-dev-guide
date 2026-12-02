@@ -89,5 +89,5 @@ Verify: `cargo test -p smg-symphony --test readme` (a table that differs from th
 
 - A changed reading is named first. A listed checkpoint moved to another table, or an alias that changes what a label selects, changes what a served checkpoint reads: the pull request's description opens with the readings that change, and the change waits for a maintainer's word on them.
 - A gated checkpoint, whose files the hub answers with 401, gets no row until its files can be read.
-- One table per syntax. A family that differs from a table that stands by its markers shares that table's builder with the markers handed in; it does not copy the table.
+- One table per syntax. A family that differs from a table that stands by its markers is a table of its own (the last row of step 2), never a group row: a group row hands in no markers. Its function calls that table's builder with the markers handed in and does not copy the table.
 - Do not add a legacy parser for a model Symphony reads.
