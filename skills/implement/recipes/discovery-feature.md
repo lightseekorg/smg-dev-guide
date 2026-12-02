@@ -48,10 +48,11 @@ File: `crates/worker/src/workflow/create_worker.rs` — Do: a value that arrived
 Verify: `cargo check -p smg`
 Trap: a `ModelCard` write after `build_model_card()` races with routing.
 
-### 4. Bindings
+### 4. Bindings and the controller
 
 @bindings-update.md for the config field.
-Verify: `cd bindings/python && pytest -q tests/test_cli_parity.py tests/test_router_args_parity.py`
+File: `crates/grand_central/src/service/controller/discovery/flags.rs` — Do: the standalone controller takes the worker discovery flags under the gateway's names, behind its Cargo feature `discovery`. Give it the new flag with the gateway's default, and its row in the flag table of `crates/grand_central/docs/service.md`. Name the flag in `every_discovery_flag_of_the_gateway_parses_here` and its default in `the_defaults_are_the_gateways`.
+Verify: `cd bindings/python && pytest -q tests/test_cli_parity.py tests/test_router_args_parity.py`, then `cargo test -p smg-grand-central --lib --features discovery service::controller::discovery::flags` and `cargo test -p smg-grand-central --test readme`. The last one fails while the page's flag tables lack the flag (`the_page_names_every_flag_of_the_standalone_binary`).
 
 ### 5. Tests
 

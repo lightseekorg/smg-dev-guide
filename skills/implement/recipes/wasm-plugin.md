@@ -20,6 +20,7 @@ Most "plugins" are new guests in `examples/wasm/` against the existing world; to
 Not this recipe:
 - Storage hooks are a separate world: `crates/wasm/src/interface/storage/storage-hooks.wit` (`package smg:storage; world storage-hook`, exports `storage-hook-before` + `storage-hook-after`), bridged by `WasmStorageHook` (`crates/wasm/src/storage_hook.rs`); model a guest on `examples/wasm/wasm-guest-storage-hook/` (its `generate!` uses `path: ".../interface/storage", world: "storage-hook"`). It is not uploaded through `POST /wasm` and needs no `--enable-wasm`: pass `--storage-hook-wasm-path /abs/guest.wasm` (Rust CLI, `bindings/python/src/smg/router_args.py`, Helm `router.wasm.path`) and `app_context.rs` `with_storage` compiles it once. The gateway always builds `smg-wasm` with the `storage-hooks` feature (`model_gateway/Cargo.toml`); the flag only matters for `cargo test -p smg-wasm --features storage-hooks` (fixtures via `crates/wasm/tests/fixtures/build_fixtures.sh`).
 - `/v1/realtime`, `/v1/realtime/calls` and `/v1/audio/transcriptions` are mounted without the WASM layer (`model_gateway/src/server.rs`): no guest of any kind runs on them.
+- A routing policy written as a component is not gateway middleware. It targets Grand Central's plugin host (`crates/grand_central/src/plugins/wasm/`, the `smg:policy` package), and `examples/wasm/wasm-guest-policy` is its example. `crates/grand_central/docs/extending.md` has it under "Load a WebAssembly component".
 
 ## Inputs
 

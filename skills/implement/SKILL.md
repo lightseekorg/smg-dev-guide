@@ -19,7 +19,7 @@ description: Build or change anything in the SMG repository (a feature, a fix, a
 | Legacy tool parser or reasoning parser (`--parser legacy`) | `recipes/tool-parser.md`, `recipes/reasoning-parser.md` |
 | Tokenizer backend, chat-template renderer, stop/EOS decoding | `recipes/tokenizer.md` |
 | Python binding, Go SDK, PyO3, maturin, launcher parity | `recipes/bindings-update.md` |
-| A new HTTP API endpoint or route | `recipes/http-endpoint.md` |
+| A new HTTP API endpoint or route, a control-plane management endpoint | `recipes/http-endpoint.md` |
 | Vendor profile, request validation rule, protocol type change | `recipes/protocols-profile.md` |
 | A new discovery provider (Consul, Slurm, file, …) | `recipes/discovery-provider.md` |
 | Worker metadata, labels, pod annotations through the pipeline | `recipes/discovery-feature.md` |

@@ -36,7 +36,7 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 - Cases (smg-docs contributing/code-style.md:94-102): packages kebab (`smg-grpc-client`), crate directories and library names snake (`crates/grpc_client`), modules and functions snake (`get_healthy_worker_indices`), types Pascal, constants screaming (`MAX_TRACKED_SETS`).
 - Constructors: `new()` for the plain case, `with_config` and other `with_*` for configured variants; builders validate in `build()` (code-style.md:106-122; `model_gateway/src/config/builder.rs`).
 - No `_async` suffix unless the function is the async twin of a blocking one with the same name (`create_tokenizer_async`; code-style.md:124-138).
-- A module file is named for what it holds and lives under its subsystem: `worker/worker.rs` became `worker/basic.rs` (2027d48d); the RL registry view moved under `worker/` and router-peer discovery under `mesh/`, "not at the crate root" (0ee3ce2e, 964e14d6).
+- A module file is named for what it holds and lives under its subsystem: the worker module's `worker.rs` became `basic.rs` (2027d48d); the RL registry view moved under `worker/` and router-peer discovery under `mesh/`, "not at the crate root" (0ee3ce2e, 964e14d6).
 - A new thing is kept apart from its legacy by an explicit or versioned name: the Mistral table is `mistral_v13`, "apart from the older mistral parser" (1605f789); `--parser legacy` and the `X-SMG-Parser` header keep the older parsers (a52b43f6).
 - Flags are kebab, their config fields snake (`--health-check-port`, `health_check_port`: `model_gateway/src/server/health.rs`:29-30); CI variables are `SMG_`-prefixed screaming (`CONTRIBUTING.md`:154-164); metric names are `smg_`-prefixed snake and keep their published labels (`model_gateway/src/observability/metrics.rs`:2418-2421).
 - Lints in code: `#[expect(lint, reason = "...")]`, never `#[allow]`; `Uuid::now_v7`, not `new_v4` (code-style.md:64, 74-86; `clippy.toml`:15).
@@ -87,11 +87,11 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 - Where a unit test goes depends on the package (`CONTRIBUTING.md`:100-106; the rule and its checker are in `structure.md`). One that holds a `tests/unit` folder keeps none under `src`, or in mid-move (`tests/unit/MOVING.md`) only those that have not moved yet.
 - A package without that folder keeps its unit tests in a `#[cfg(test)] mod tests` block at the bottom of the file (code-style.md:146-184, 324).
 - Integration tests under `model_gateway/tests/` group cases in nested modules named `*_tests` (`model_gateway/tests/routing/load_balancing_test.rs`; code-style.md:324-343).
-- A test name is a sentence: subject, verb, outcome, and the condition when it matters. 75 % of 10,606 Rust test functions carry no `test_` prefix; the prefix is the older form (`model_gateway/src/policies/round_robin.rs`:261; code-style.md:347-363, where "test1" is the counter-example).
-  - `a_connection_that_sends_nothing_is_closed_at_the_header_read_timeout` (`model_gateway/src/server/connection_timeouts.rs`:787)
-  - `a_shared_key_file_warns_once_and_a_private_one_not_at_all` (`model_gateway/src/server/tls.rs`:130)
-  - `settle_refills_before_charging_so_idle_time_cannot_erase_the_charge` (`model_gateway/src/rate_limit/local_backend.rs`:307)
-  - `misspelled_field_is_rejected_not_silently_ignored` (`model_gateway/src/rate_limit/config.rs`:275)
+- A test name is a sentence: subject, verb, outcome, and the condition when it matters. 75 % of 10,606 Rust test functions carry no `test_` prefix; the prefix is the older form (`model_gateway/tests/unit/policies/round_robin/tests.rs`:11; code-style.md:347-363, where "test1" is the counter-example).
+  - `a_connection_that_sends_nothing_is_closed_at_the_header_read_timeout` (`model_gateway/tests/unit/server/connection_timeouts/tests.rs`:182)
+  - `a_shared_key_file_warns_once_and_a_private_one_not_at_all` (`model_gateway/tests/unit/server/tls/tests.rs`:74)
+  - `settle_refills_before_charging_so_idle_time_cannot_erase_the_charge` (`model_gateway/tests/unit/rate_limit/local_backend/tests.rs`:427)
+  - `misspelled_field_is_rejected_not_silently_ignored` (`model_gateway/tests/unit/rate_limit/config/tests.rs`:45)
   - `test_a_new_id_at_the_same_url_replaces_the_worker` (`e2e_test/discovery/file/test_file_discovery.py`:76); `test_passing_instances_are_workers_as_consul_reports_them` (`e2e_test/discovery/consul/test_consul_discovery.py`:42)
 - Python: pytest collects `test_*.py`, `Test*` classes and `test_*` functions (`pytest.ini`); the e2e tree is split by API surface and discovery provider (`e2e_test/chat_completions/`, `e2e_test/discovery/kind/`); 58 of 97 files group cases in classes whose docstring says what is proved and what is not (`e2e_test/discovery/kind/test_kind_discovery.py`:468-475).
 - Fixtures are shared through a `test_support` module, not repeated per test (`crates/worker/src/test_support.rs`:1-8, `model_gateway/src/policies/test_support.rs`:1-2). The recent test commits are this move: "the hash policies' tests read the shared worker fixture" (4c09d3b4), "build their contexts through one module" (75020e00).

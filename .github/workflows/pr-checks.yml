@@ -58,6 +58,9 @@ jobs:
       - name: Test the gate's crate-scope derivation
         run: bash scripts/tests/crate_scope_test.sh
 
+      - name: Test the gate's area mapping
+        run: bash scripts/tests/lanes_test.sh
+
       - name: Lint the guide
         run: python3 scripts/lint_guide.py
 

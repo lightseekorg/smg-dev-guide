@@ -38,7 +38,8 @@ Not this recipe: a provider `RoutingMode` variant (@provider-api.md); a discover
 ### 1. Field
 
 File: `model_gateway/src/config/types.rs` — Do: add `#[serde(default, skip_serializing_if = "Option::is_none")] pub <field>: Option<T>` (a non-`Option` field with a non-zero default takes `#[serde(default = "default_<field>")]` and a `fn default_<field>()` the `Default` impl reuses, cf. `default_job_queue_capacity`); add it to the `Default` impl.
-Verify: `cargo build`
+File: `model_gateway/src/config/redacted.rs` — Do: name the field once in the view `GET /config` answers: in `PLAIN` when it carries no credential, else among the fields the view rewrites. A key becomes its fingerprint there, and a URL loses its credentials.
+Verify: `cargo build`, then `cargo test -p smg --lib config::redacted` → `every_serialized_field_is_classified` passes.
 Trap: without `#[serde(default)]` already-serialized configs stop deserializing; the backward-compat tests in `types.rs` `mod tests` catch it.
 
 ### 2. Builder setter
@@ -54,8 +55,8 @@ Trap: no `value_parser` → an invalid value is accepted and crashes at runtime 
 
 ### 4. Wire both paths
 
-File: `model_gateway/src/cli/configure.rs` — Do: add `.<field>(self.<group>.<field>)` to the `RouterConfig::builder()` chain in `to_router_config`. A `RouterConfig` field needs nothing in `to_server_config`: it rides nested. That holds for a listener setting too (`host`, `port`, the probe port, the body limit, the request timeout): `ServerConfig` reads those through `router_config` and holds no second copy. A server-only setting that `server::startup` reads (logging, the shutdown grace, the metrics endpoint) is a field on `pub struct ServerConfig` (`server.rs`): give it a default in `ServerConfig::minimal` and a value in every full literal, `to_server_config` and `bindings/python/src/lib.rs` (`Router::start`).
-Verify: a `<field>_flows_into_router_config` (or `_both_configs`) test in `cli/mod.rs` `mod tests` built on `cli_args_from(&[..])` (cf. `health_check_port_flows_into_the_router_config`); `cargo test -p smg --lib flows_into`
+File: `model_gateway/src/cli/configure.rs` — Do: add `.<field>(self.<group>.<field>)` to the builder chain in `to_router_config`. A setting that a policy spec reads is chained in `routing_part` instead: a start builds on that part, and `--print-policy-spec` converts it alone. A `RouterConfig` field needs nothing in `to_server_config`: it rides nested. That holds for a listener setting too (`host`, `port`, the probe port, the body limit, the request timeout): `ServerConfig` reads those through `router_config` and holds no second copy. A server-only setting that `server::startup` reads (logging, the shutdown grace, the metrics endpoint) is a field on `pub struct ServerConfig` (`server.rs`): give it a default in `ServerConfig::minimal` and a value in every full literal, `to_server_config` and `bindings/python/src/lib.rs` (`Router::start`).
+Verify: a `<field>_flows_into_router_config` (or `_both_configs`) test in `cli/mod.rs` `mod tests` built on `cli_args_from(&[..])` (cf. `health_check_port_flows_into_the_router_config`); `cargo test -p smg --lib flows_into`. For a flag under the `Routing Policy` or `PD Disaggregation` heading, run `cargo test -p smg --lib cli::configure` too: `every_routing_flag_lands_is_refused_by_name_or_is_kept_with_its_reason` fails while the flag has no row in `ROUTING_FLAGS`.
 Trap: a listener setting copied onto `ServerConfig` is a second copy that drifts: the validator checks the one on `RouterConfig` and the listener binds the other. The doc comment of `router_config` in `server.rs` tells of the fault that removed the copies.
 
 ### 5. Validation
@@ -90,3 +91,4 @@ Run `smg:contribute`.
 - A rename keeps the field's name and adds the new spelling as a `visible_alias` (step 3; `--cache-match-threshold` beside `--cache-threshold`). A removed flag goes outright, with a test that a launch line still carrying it is refused at parse time as an unknown argument, not accepted and ignored (`removed_kv_index_flags_are_refused_at_parse_time` in `cli/mod.rs`: `--kv-index`, `--kv-indexer-ttl-secs` and `--kv-indexer-max-entries`). A setting that does nothing beside another is a start-up warning, not a refusal (`dp_minimum_tokens_scheduler_scope_warning` in `config/validation.rs`, logged by `server::startup`).
 - Parse at the boundary, store typed; a `String` re-parsed on every request is a smell.
 - `--help` is grouped by `help_heading`; a flag without one lands in the unsorted tail.
+- A flag under the `Routing Policy` or `PD Disaggregation` heading gets a row in `ROUTING_FLAGS` (`model_gateway/tests/unit/cli/configure/tests.rs`) with what a policy spec makes of it. The map in `model_gateway/src/config/policy_document.rs` carries its field: @policy-spec-field.md, step 6.

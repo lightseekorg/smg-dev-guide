@@ -76,3 +76,4 @@ Run `smg:contribute`.
 - Token ids win over text: `GenerationRequest::routing_tokens()` (`crates/protocols/src/common.rs`) and the `x-smg-routing-tokens` hint (`header_utils::parse_routing_tokens_hint`) feed `SelectWorkerInfo { tokens, .. }`; text is materialized only without tokens.
 - The old `--kv-index`, `--kv-indexer-ttl-secs`, `--kv-indexer-max-entries` flags belong to the removed positional indexer; `removed_kv_index_flags_are_refused_at_parse_time` in `model_gateway/src/cli/mod.rs` pins how the CLI treats them now.
 - Test concurrent access from several routing tasks, not one.
+- Under `--grand-central on` no classic policy keeps the trees. `LentTrees` (`model_gateway/src/policies/lent_trees.rs`) owns a model's token and string trees, or a placement map under a hash index, and lends them to the engine. `model_gateway/src/routers/common/place_request.rs` names a request's entry by the classic policy's own key (`CacheNamespace::keyed_tokens`, `keyed_text`).

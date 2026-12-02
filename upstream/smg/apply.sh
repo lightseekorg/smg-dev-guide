@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Apply the agent-orientation drafts to an SMG checkout: copy AGENTS.md and CLAUDE.md to the root
-# and prepend a `//!` header to the four entry files that have none. Idempotent: a file that
+# and prepend a `//!` header to three entry files that have none. Idempotent: a file that
 # already starts with `//!` is left alone. Review the diff before committing.
 #
 #   bash upstream/smg/apply.sh /path/to/smg
@@ -12,7 +12,6 @@ cp "$here/AGENTS.md" "$smg/AGENTS.md"
 cp "$here/CLAUDE.md" "$smg/CLAUDE.md"
 echo "copied AGENTS.md and CLAUDE.md"
 declare -A targets=(
-  ["main.rs.header"]="model_gateway/src/main.rs"
   ["config-mod.rs.header"]="model_gateway/src/config/mod.rs"
   ["server.rs.header"]="model_gateway/src/server.rs"
   ["app_context.rs.header"]="model_gateway/src/app_context.rs"

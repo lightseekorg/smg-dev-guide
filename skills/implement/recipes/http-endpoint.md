@@ -10,7 +10,9 @@ watch:
   - model_gateway/src/routers/grpc/pipeline.rs
   - model_gateway/src/routers/grpc/utils/metrics.rs
   - crates/external_router/src/metrics.rs
-  - clients/openapi-gen/src/main.rs
+  - clients/openapi-gen/src/lib.rs
+  - model_gateway/src/admin/json.rs
+  - model_gateway/src/admin/params.rs
 exemplars:
   - a7e28280   # native System One API: /v1/systemone on the regular HTTP router
   - 1418d358   # Decisions on the regular HTTP router, with a per-worker adapter
@@ -91,7 +93,7 @@ Trap: router e2e files run only where a lane's `test_dirs` names them; `e2e_test
 
 ### 10. Providers and generated clients (when they apply)
 
-File: `crates/external_router/src/router.rs` — Do: when a third-party provider serves the endpoint, a defaulted `route_<endpoint>` on `ExternalRouter`, forwarded by `ExternalRouterAdapter` in `model_gateway/src/routers/external.rs` (see @provider-api.md); for SDK types, `collect_schema` of the request and response and a `paths.insert` for `/v1/<endpoint>` in `clients/openapi-gen/src/main.rs`.
+File: `crates/external_router/src/router.rs` — Do: when a third-party provider serves the endpoint, a defaulted `route_<endpoint>` on `ExternalRouter`, forwarded by `ExternalRouterAdapter` in `model_gateway/src/routers/external.rs` (see @provider-api.md); for SDK types, `collect_schema` of the request and response and a `paths.insert` for `/v1/<endpoint>` in `clients/openapi-gen/src/lib.rs`.
 Verify: `make generate-openapi` → the spec it writes under clients/openapi/ lists the path; `make generate-clients` regenerates the Python and Java types.
 Trap: the generator's path table is hand-written; neither exemplar added its route, so the generated clients know neither `/v1/decisions` nor `/v1/systemone`.
 
@@ -99,9 +101,31 @@ Trap: the generator's path table is hand-written; neither exemplar added its rou
 
 Run `smg:contribute`.
 
+## A control-plane management endpoint
+
+A management endpoint serves an operator, not a model request. It is a handler and a `.route(...)` in `model_gateway/src/server.rs` behind the control-plane authentication. It takes none of Steps 2 and 4 to 7: no `RouterTrait` method, no gateway dispatch, no router family.
+
+### M1. Write the handler
+
+File: `model_gateway/src/server.rs` — Do: an `async fn` taking `State<Arc<AppState>>` and its input through `AdminJson<T>`, `AdminQuery<T>` or `AdminPath<T>` (`model_gateway/src/admin/json.rs`, `model_gateway/src/admin/params.rs`), returning `Response`. Model: `parse_function_call`, whose body is `ParseFunctionCallRequest` (`crates/protocols/src/parser.rs`). A worker management handler goes through `model_gateway/src/admin/worker_service.rs`.
+Verify: `cargo check -p smg` → compiles; M3's tests then drive the route.
+Trap: axum's own `Json`, `Query` and `Path` compile in the same place and refuse in plain text, a 422 for a body and a 400 for a query or a path, where the control plane's envelope is `{"error": ..., "code": ...}`.
+
+### M2. Mount it and list it
+
+File: `model_gateway/src/server.rs` — Do: the `.route(...)` goes in `admin_routes` of `build_apps`, which `apply_control_plane_auth` wraps; a route that exposes addresses or changes the configuration goes in `gated_control_plane_routes` instead, with a row in `GATED_ROUTES`. Add its `(method, path)` row to `CONTROL_PLANE_ROUTES` (`clients/openapi-gen/src/lib.rs`), the list the API document is generated from. The role matrix (`model_gateway/tests/security/control_plane_roles_test.rs`) holds `READ_ROUTES` and `WRITE_ROUTES`; a row there pins who reaches the route.
+Verify: `cargo test -p smg --test security_tests control_plane` → `every_route_the_table_registers_is_listed` and `control_plane_role_matrix` pass with the route.
+Trap: the `user` role reaches GET and HEAD routes alone, so the method decides who may call it. A route in `public_routes` or in a serving group answers with no control-plane check and no error. Under `--admin-port` the control plane answers on the admin listener alone, and the data listener answers 404 for it.
+
+### M3. Test it through the production app
+
+File: `model_gateway/tests/api/<endpoint>_test.rs`, a `mod` line in `model_gateway/tests/api/mod.rs` — Do: drive the route through `create_test_app_with_context` for a good request and for a body, query or path its type refuses, and read the refusal's envelope. Models: `model_gateway/tests/api/parser_endpoints_test.rs`, `model_gateway/tests/api/query_path_refusals_test.rs`.
+Verify: `cargo test -p smg --test api_tests <endpoint>` → all cases pass. Then Step 11.
+
 ## Rules
 
 - Every answer a router writes itself is the JSON error object under a code: `error::not_implemented`, `error::model_not_found`, `error::bad_request` (`crates/external_router/src/error.rs`), never a bare status tuple.
 - The handler moves the body into the trait method; read `model` before the move, and the method owns the body from there.
+- A control-plane management endpoint follows Steps M1 to M3, not Steps 2 and 4 to 7.
 - `streamable_route` (`routers/http/router.rs`) lists the typed routes whose bodies may bypass `ValidatedJson` and stream to the worker; a new route is buffered until you add it, which is the safe default.
 - Vendor profiles (`crates/protocols/src/profile/`) are applied by `ChatCompletionRequest::normalize`; a new request type gets none unless its `Normalizable` impl calls them.

@@ -15,6 +15,7 @@ MultiModalInputs                 # multimodal: the tracker yields TrackerOutput
 StorageBackend                   # storage: three traits, no single StorageBackend
 set_attribute                    # observability: tracing::Span has no set_attribute (OTel only)
 model_gateway/src/core/          # map: this directory was removed
+tests/unit/main\.rs              # unit-test: the layout forbids this file
 
 # --- added after the first full run against v1.13.0 ---
 default-run                      # observability/scheduler: the package declares NO default-run (two bins)
