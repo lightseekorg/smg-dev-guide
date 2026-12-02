@@ -8,6 +8,7 @@ watch:
   - crates/symphony/tests/
   - crates/response_template/src/
   - model_gateway/src/routers/grpc/utils/aliases.rs
+  - model_gateway/tests/catalogue/marker_tokens_test.rs
 exemplars:
   - c290e747   # feat(symphony): checkpoints with a group's template read with its table (rows under `also`)
   - 96bed148   # fix(symphony): two more checkpoints published under other names read with their groups' tables
@@ -71,9 +72,9 @@ Trap: a template that loads is not a template that lowers; read the refused cons
 
 ### 6. Conformance test rows
 
-File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a row for the recorded slug with its `GenerationPrompt`, and a `MEASURED_OPENERS` entry when the template writes its own opener. The recorded sets come from the conformance repository at the commit `.github/versions/bellwether.ref` names (@model-conformance.md, steps 6 and 7).
-Verify: `BELLWETHER_FIXTURES=<plain tree> cargo test -p smg-symphony --test bellwether_parse_fixtures -- --nocapture` reports the slug's cases.
-Trap: without `BELLWETHER_FIXTURES` the test skips and passes. A row for a slug the pinned commit lacks fails in CI: the row lands with the pin move.
+File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a row for the recorded slug with its `GenerationPrompt`, and a `MEASURED_OPENERS` entry when the template writes its own opener. The recorded sets come from the conformance repository at the commit `.github/versions/bellwether.ref` names (@model-conformance.md, steps 6 and 7). File: `model_gateway/tests/catalogue/marker_tokens_test.rs` — Do: when the production code of two or more files spells the family's marker tokens (the tokenizer's renderer, a format table, the placeholder of the media registry), a `Family` row in `FAMILIES` that names the markers and those files, so that a later edit of one copy fails by name.
+Verify: `BELLWETHER_FIXTURES=<plain tree> cargo test -p smg-symphony --test bellwether_parse_fixtures -- --nocapture` reports the slug's cases; `cargo test -p smg --test catalogue_tests marker` passes with the new row.
+Trap: without `BELLWETHER_FIXTURES` the test skips and passes. A row for a slug the pinned commit lacks fails in CI: the row lands with the pin move. The marker test reads production code alone: a file that spells a marker only in a comment or in its test module is not listed, and a family whose markers one file alone spells has no row.
 
 ### 7. README and docs rows
 
