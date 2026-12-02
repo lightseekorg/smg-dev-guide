@@ -44,7 +44,7 @@ if root="$(smg_root "$cwd")"; then
   fi
   msg="SMG checkout at $root (v${ver:-?}, HEAD ${head:-?}, branch ${branch:-?}). $drift"
   [ -n "$anchors" ] && msg="$msg Guide paths check: $anchors."
-  msg="$msg Skills: /smg:map, /smg:implement (recipes), /smg:craft (house style), /smg:review-pr, /smg:contribute (gate.sh), /smg:learn when the guide is wrong. The PreToolUse hook enforces SMG's commit rules (DCO, no AI trailers, branch names) and says why when it blocks."
+  msg="$msg Skills: /smg:map, /smg:implement (recipes), /smg:add-model (a new model end to end), /smg:craft (house style), /smg:review-pr, /smg:contribute (gate.sh), /smg:learn when the guide is wrong. The PreToolUse hook enforces SMG's commit rules (DCO, no AI trailers, branch names) and says why when it blocks."
   emit "$msg"
 elif groot="$(guide_repo_root "$cwd")"; then
   emit "smg-dev-guide checkout at $groot: this repository is the smg plugin. Checks: python3 scripts/lint_guide.py; python3 scripts/check_anchors.py --smg <smg>; python3 scripts/check_coverage.py --smg <smg>; python3 scripts/render.py after editing data/. Resync: /smg:sync. Commit rules (DCO, no AI trailers, branch names) are enforced by the PreToolUse hook."

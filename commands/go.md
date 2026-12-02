@@ -9,6 +9,7 @@ Pick the one skill that matches and invoke it with the request:
 
 - Codebase structure, "where does X live", how a subsystem or flow works → `smg:map`
 - Implement, add, build, fix, change any behaviour or config → `smg:implement`
+- A new checkpoint or model family end to end ("support model X" across Symphony, media and conformance rows; "what did the engine release lately") → `smg:add-model`
 - A PR number/URL, "review this", diff analysis → `smg:review-pr`
 - Commit, push, PR readiness, "am I ready to submit", quality gate → `smg:contribute`
 - Naming, wording, performance discipline, interface design, duplication, "how do we do X here" → `smg:craft`

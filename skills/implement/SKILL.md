@@ -15,7 +15,8 @@ description: Build or change anything in the SMG repository (a feature, a fix, a
 | Routing policy, load balancing, worker selection | `recipes/routing-policy.md` |
 | Grand Central stage (filter, scorer, picker), a stage's parameter, a preset, `--grand-central on` | `recipes/grand-central-stage.md` |
 | Policy spec field, a binding's match, a plan, `--policy-spec`, `policyspec.schema.json` | `recipes/policy-spec-field.md` |
-| A model's tool-call or reasoning format, `<think>`, chat template, Symphony table, "support model X" | `recipes/symphony-format.md` |
+| A new checkpoint or model family end to end, "support model X", "what did the engine release" | `smg:add-model`, which walks `recipes/model-releases.md`, `recipes/model-conformance.md`, `recipes/model-symphony.md` and `recipes/model-media.md` |
+| A model's tool-call or reasoning format, `<think>`, chat template, a Symphony table of its own | `recipes/symphony-format.md` |
 | Legacy tool parser or reasoning parser (`--parser legacy`) | `recipes/tool-parser.md`, `recipes/reasoning-parser.md` |
 | Tokenizer backend, chat-template renderer, stop/EOS decoding | `recipes/tokenizer.md` |
 | Python binding, Go SDK, PyO3, maturin, launcher parity | `recipes/bindings-update.md` |
