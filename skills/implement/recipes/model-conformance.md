@@ -43,22 +43,25 @@ Trap: a branch name in the revision column moves under the recorded rows. Write 
 
 ### 2. Manifest
 
-File: the checkpoint's manifest (one folder per checkpoint under the fixture root) — Do: write it with the command; it groups checkpoints by the inputs their reference reads (template, tokenizer files, the fields of the configs) and fetches those files at the pinned revision.
+File: the checkpoint's manifest (one folder per checkpoint under the fixture root) — Do: write it with the command; it groups checkpoints by the inputs their reference reads (template, tokenizer files, the fields of the configs) and fetches those files at the pinned revision. It reads those inputs for every checkpoint of the list, not for the new row alone; where the whole list is out of reach, run the second form in a scratch fixture root whose list holds the one new row, and copy the manifest it writes into the tree.
 
 ```
 bellwether manifests
+bellwether manifests --fixtures <scratch root>
 ```
 
 Verify: the command leaves one new manifest for the new row and changes no other; a second run changes nothing.
-Trap: a manifest typed by hand carries digests of files nobody fetched.
+Trap: a manifest typed by hand carries digests of files nobody fetched. A run over the one row cannot see the other checkpoints: it is right only when the input digests of the new manifest equal those of no manifest in the tree. Where they equal another's, the checkpoint belongs to that group and the whole list is run.
 
 ### 3. Recorded sets
 
-File: the checkpoint's render and parse sets — Do: record each kind with the reference oracle. The render reference is the checkpoint's template through the tokenizer library; the parse reference is the round trip, where the template writes a stated message as the last turn and that text must parse back to the message. Both run on CPU from the files of step 2; no engine is needed.
+File: the checkpoint's render and parse sets — Do: record each kind with the reference oracle. The render reference is the checkpoint's template through the tokenizer library; the parse reference is the round trip, where the template writes a stated message as the last turn and that text must parse back to the message. Both run on CPU from the files of step 2; no engine is needed. Two things stop a first run. The command reads every set of the kind before it picks the ones to record, and the whole corpus is large: on a machine with little memory, point it at a corpus root that holds only the sets being recorded (the last form below). And with the hub offline the reference stops at an optional config file the cache has never asked for: ask the hub once, at the pinned revision, for each such file the checkpoint lacks (the processor config, the preprocessor config, the template in its JSON form), so that the cache records the file as absent (the first form below, one file a call).
 
 ```
+hf download <org/Name> processor_config.json --revision <revision>
 bellwether record --model <org/Name> --kind render --oracle reference
 bellwether record --model <org/Name> --kind parse  --oracle reference
+bellwether record --model <org/Name> --kind parse  --oracle reference --corpus <small corpus root> --set <name>
 ```
 
 Verify: the command exits 0 and its summary lists every common set; a case the reference refuses is printed and left out.
@@ -66,20 +69,20 @@ Trap: never write or edit a recorded line by hand, not even to fix one field: a 
 
 ### 4. A set of its own for a family form
 
-File: a corpus set for the family (the corpus root holds one folder per kind) — Do: when the family writes a form the common sets never produce (its own call syntax, a turn shape of its own), add hand-written cases as a set of the family, then record it with `--set <name>` as in step 3. What is written by hand is the request or the stated message; what is recorded is what the template writes for it.
+File: a corpus set for the family (the corpus root holds one folder per kind) — Do: when the family writes a form the common sets never produce (its own call syntax, a turn shape of its own), add hand-written cases as a set of the family, then record it with `--set <name>` as in step 3. What is written by hand is the request or the stated message; what is recorded is what the template writes for it. The set is one file in the checkpoint's own folder (its slug) under the kind's folder of the corpus root, one case a line: a name, the request and notes, and for a parse case the stated message.
 Verify: the recorded set holds one line per corpus case, and step 3's commands leave every other set untouched.
-Trap: a text copied from a model's answer is data for a case, never the expected row.
+Trap: a text copied from a model's answer is data for a case, never the expected row. A case name is unique within a kind: a name that a shared set already uses is refused.
 
 ### 5. Inventory and that repository's gate
 
 File: the inventory of the conformance repository — Do: regenerate it, never edit it.
 
 ```
-bellwether count --readme INVENTORY.md
-bellwether count --readme INVENTORY.md --check
+bellwether count --readme INVENTORY.md && bellwether count --readme INVENTORY.md --check
+uv run ruff check . && uv run ruff format --check . && uv run pytest -q
 ```
 
-Verify: the `--check` form exits 0, and the checks of that repository's test workflow pass before the pull request there opens.
+Verify: the `--check` form exits 0 and the second line, that repository's gate before a push (lint, format check, tests), passes; the checks of its test workflow pass before the pull request there opens.
 Trap: an inventory that lags the sets fails that repository's CI on the next unrelated change.
 
 ### 6. Move the gateway's pin
@@ -102,9 +105,9 @@ Trap: without `BELLWETHER_FIXTURES` every one of these tests skips and passes.
 
 ### 8. Bitwise rows of a media processor
 
-File: `crates/multimodal/examples/bellwether_dump.rs` — Do: for a media family, the reference lines (the digests of the decoded image, the patches and the pixel tensors the engine's processor gives on CPU) live in the conformance repository beside its image corpus, whose files `bellwether images check` holds; SMG's lines come from the dump example (@model-media.md, step 4).
+File: `crates/multimodal/examples/bellwether_dump.rs` — Do: for a media family, the reference lines (the digests of the decoded image, the patches and the pixel tensors the engine's processor gives on CPU) live in the conformance repository beside its image corpus; SMG's lines come from the dump example (@model-media.md, step 4). The media commands of the conformance tool (`bellwether images check`, the same for its video and audio corpus, and `bellwether derive`) hold each committed set against the files it names and the derived picture classes against their plan; none runs a processor. Until a command there records a family's lines, the bitwise pin of a family is a unit case of the media crate that holds the digest of the reference tensor (@model-media.md, step 4).
 Verify: `cargo test -p llm-multimodal --example bellwether_dump`
-Trap: not walked yet. At the pinned commit no command of the conformance repository records a new family's processor lines; this step gets its record command after the first merged addition.
+Trap: not walked yet. At the pinned commit no command of the conformance repository records a new family's processor lines, and no addition has written such a row; this step gets its record command after the first merged addition.
 
 ### 9. Gate
 

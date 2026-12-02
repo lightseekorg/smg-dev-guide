@@ -38,9 +38,9 @@ Trap: a family that matches by a loose id pattern claims a checkpoint whose proc
 
 ### 2. Family file
 
-File: `crates/multimodal/src/registry/<family>.rs` — Do: a `ModelProcessorSpec`: `name`, `matches`, `placeholder_token` and `placeholder_token_id`, `modality_limits`, `vision_processor` or `audio_processor` (each reads its keys from the checkpoint's config, never a constant copied from one checkpoint; the processor counts the positions a media item costs), and `prompt_replacements`, which expands one placeholder into that many positions. Register it in `crates/multimodal/src/registry/mod.rs`. A new processor: @multimodal-feature.md, steps 1 to 5.
+File: `crates/multimodal/src/registry/<family>.rs` — Do: a `ModelProcessorSpec`: `name`, `matches`, `placeholder_token` and `placeholder_token_id`, `modality_limits`, `vision_processor` or `audio_processor` (each reads its keys from the checkpoint's config, never a constant copied from one checkpoint; the processor counts the positions a media item costs), and `prompt_replacements`, which expands one placeholder into that many positions. Register it in `crates/multimodal/src/registry/mod.rs`. A new processor: @multimodal-feature.md, steps 1 to 5. The shared readers of an image config are in `crates/multimodal/src/vision/preprocessor_config.rs` (`PreProcessorConfig`: `size` as a shortest edge or as a height and a width, `crop_size`, `do_resize`, `do_center_crop`, `image_mean`, `image_std`, `rescale_factor`); a family reads a key through them before it adds a reader of its own. The count rule (`calculate_num_tokens`) has a second caller: before any image of a request is decoded, the gRPC router asks it for the count the image's size gives and holds that count to the engine's encoder budget (`check_image_size_feature_budget` in `model_gateway/src/routers/grpc/multimodal/encoder_budget.rs`).
 Verify: `cargo test -p llm-multimodal registry::<family>`
-Trap: a count one position off the engine's misaligns every embedding with no error. Hold the count against the reference for several sizes, not one.
+Trap: a count one position off the engine's misaligns every embedding with no error. Hold the count against the reference for several sizes, not one. A changed count also moves requests across the encoder budget, in both directions: an image the gateway passed may now be refused, and the reverse. A change that alters a count names that first.
 
 ### 3. Transcription family (an audio model with a transcription route)
 
@@ -58,8 +58,14 @@ cargo run -p llm-multimodal --example bellwether_dump -- \
   --transparency composite_over_white
 ```
 
-Verify: `cargo test -p llm-multimodal --example bellwether_dump`, and no line of the dump differs from its recorded line.
-Trap: the reference lines composite transparency over white; a dump with another policy differs on every image with an alpha channel and on no other. An audio family has no dump at the verified commit: its mel rows and counts are pinned by a golden (@multimodal-feature.md, step 5) until the conformance repository records them.
+A parity fix inside a family that stands needs no corpus: its pin is a unit case in the tests module of the processor's file. Run the reference's image processor class for the family offline on seeded pictures (the bytes the crate's test helper `lcg_rgb_image` gives, written again in the reference script), print the shape, the count and the SHA-256 of the tensor as little-endian 32-bit floats, and hold that digest and that count in the case. The files of such a fix are in the media crate: the processor's file, the shared config readers and the family file.
+
+```
+cargo test -p llm-multimodal --lib -- <case name>
+```
+
+Verify: `cargo test -p llm-multimodal --example bellwether_dump`, and no line of the dump differs from its recorded line; for a unit case, the case fails on the tree before the fix and passes after it.
+Trap: the reference lines composite transparency over white; a dump with another policy differs on every image with an alpha channel and on no other. A before-and-after run in two checkouts that share one cargo target directory can run the other checkout's test binary: give each its own target, or run the before step last. An audio family has no dump at the verified commit: its mel rows and counts are pinned by a golden (@multimodal-feature.md, step 5) until the conformance repository records them.
 
 ### 5. Bench rows
 
