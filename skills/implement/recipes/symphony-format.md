@@ -51,13 +51,13 @@ Verify: `cargo test -p smg-symphony --test parser_tests`
 
 ### 4. Corpus rows
 
-File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a `("<recorded-slug>", GenerationPrompt::Plain | OpensTheThought | ModelDecides)` row and, when the family's template writes its own opener, a `MEASURED_OPENERS` entry. Recordings come from `.github/workflows/bellwether-fixtures.yml`.
+File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a `("<recorded-slug>", GenerationPrompt::Plain | OpensTheThought | ModelDecides)` row and, when the family's template writes its own opener, a `MEASURED_OPENERS` entry. A new `Table` variant also needs its arm in the `known_differences` match of that file, recorded slug or not: the target does not build until the arm stands. Recordings come from `.github/workflows/bellwether-fixtures.yml`.
 Verify: `cargo test -p smg-symphony --test bellwether_parse_fixtures`
 
 ### 5. Models table and docs
 
-File: `crates/symphony/tests/readme.rs` — Do: a `Group { .. }` row in `GROUPS` for the group (slug, model, variants, release, table, status); then `SYMPHONY_WRITE_README=1 cargo test -p smg-symphony --test readme` regenerates `crates/symphony/README.md`. File: `crates/symphony/docs/tables.md` — Do: a section on what the table decides beyond the others and what it leaves open.
-Verify: `cargo test -p smg-symphony --test readme` (a stale table fails)
+File: `crates/symphony/README.md` — Do: by hand, a row for the group in the models table between its two markers (release day, slug, model, other names, table, recorded cases, status, what SMG takes today; newest first, then by slug), and the new function in the `formats::*` row; `crates/symphony/tests/readme.rs` reads the table and holds it to the registry. File: `crates/symphony/docs/tables.md` — Do: a section on what the table decides beyond the others and what it leaves open.
+Verify: `cargo test -p smg-symphony --test readme` (a table that differs from the registry fails)
 
 ### 6. Legacy names the table answers to
 

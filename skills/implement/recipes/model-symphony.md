@@ -54,8 +54,8 @@ Trap: an equal template name or family name proves nothing; compare bytes. A tem
 
 ### 3. Group row
 
-File: `crates/symphony/src/formats/groups.json` — Do: for a listed group's template, add the repository name without its organisation to the row's `also`. For a new group, one row with `model`, `also`, `table`, `opener` (the turn opener the template writes, or null) and `after` (the text the template writes behind a thought's close, or null). File: `crates/symphony/src/formats/registry.rs` — Do: one pair, the full id and the table, in the test `a_checkpoint_a_group_lists_under_also_resolves_to_the_groups_table`.
-Verify: `cargo test -p smg-symphony --lib a_checkpoint_a_group_lists_under_also_resolves_to_the_groups_table` fails with the pair alone (`None` against the table) and passes with the row.
+File: `crates/symphony/src/formats/groups.json` — Do: for a listed group's template, add the repository name without its organisation to the row's `also`. For a new group, one row with `model`, `also`, `table`, `opener` (the turn opener the template writes, or null) and `after` (the text the template writes behind a thought's close, or null), at its place in the slug order the file keeps. File: `crates/symphony/src/formats/registry.rs` — Do: for an `also` entry, one pair, the full id and the table, in the test `a_checkpoint_a_group_lists_under_also_resolves_to_the_groups_table`; for a row of its own on a table that stands, one pair, the full id and the listed checkpoint it reads like, in `a_checkpoint_recorded_like_a_group_reads_like_that_group`.
+Verify: `cargo test -p smg-symphony --lib <the test that holds the pair>` fails with the pair alone (`None` against the table) and passes with the row.
 Trap: the lookup matches the repository name exactly, so a quantized or renamed checkpoint needs its own `also` entry. A test filter that matches nothing reads green: read the passed count.
 
 ### 4. Gateway names
@@ -78,7 +78,7 @@ Trap: without `BELLWETHER_FIXTURES` the test skips and passes. A row for a slug 
 
 ### 7. README and docs rows
 
-File: `crates/symphony/README.md` — Do: for an `also` entry, the `also` column of the group's row in the models table; for a new group, a `Group { .. }` row in `GROUPS` of `crates/symphony/tests/readme.rs`, then `SYMPHONY_WRITE_README=1 cargo test -p smg-symphony --test readme`. `crates/symphony/docs/tables.md` changes only with a new table.
+File: `crates/symphony/README.md` — Do: edit the models table by hand, between its two markers: for an `also` entry, the `also` column of the group's row; for a new group, one row with the day the primary's Hugging Face repository was created, the slug and its link, the primary's id, the other names, the table as its other rows name it, the count of recorded parse cases, the status and what SMG takes for it today, placed newest first and then by slug. A group with a table and no recorded set reads `awaiting fixtures` with a dash for the count. `crates/symphony/tests/readme.rs` reads the table and holds it to the registry. `crates/symphony/docs/tables.md` changes only with a new table.
 Verify: `cargo test -p smg-symphony --test readme` (a table that differs from the registry fails)
 
 ### 8. Gate
