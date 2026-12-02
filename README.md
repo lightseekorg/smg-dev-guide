@@ -81,7 +81,7 @@ Skills reference `${CLAUDE_PLUGIN_ROOT}/scripts/...`. Elsewhere, run the same sc
 
 ## For the SMG repository itself
 
-`upstream/smg/` holds drafts a maintainer can apply to SMG: an `AGENTS.md` (the invariants stated nowhere upstream, the commands, what CI rejects), a `CLAUDE.md` that imports it, and five-line `//!` headers for the three entry files that have none. `bash upstream/smg/apply.sh <smg checkout>`.
+`upstream/smg/` holds drafts a maintainer can apply to SMG: an `AGENTS.md` (the invariants stated nowhere upstream, the commands, what CI rejects), a `CLAUDE.md` that imports it, and five-line `//!` headers for three entry files that have none. `bash upstream/smg/apply.sh <smg checkout>`.
 
 ## Recipes (`skills/implement/recipes/`)
 

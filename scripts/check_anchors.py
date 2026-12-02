@@ -134,6 +134,10 @@ def classify(span: str) -> list[tuple[str, str]]:
     s = span.strip().rstrip(",.;:").lstrip(",;:")   # keep a leading dot: .github/..., .pre-commit-config.yaml
     if len(s) < 3 or s.startswith(("smg:", "@", "/", "$", "#", "<", "-m", "!")):
         return []
+    # A path with its lines may hold a space, `posture.rs:1-13, 95-107`: read it before the span is split at spaces.
+    m = PATH_WITH_LINES.match(s)
+    if m:
+        s = m.group(1)
     if any(ch in s for ch in " \t"):
         out: list[tuple[str, str]] = []
         toks = s.split()
@@ -151,9 +155,6 @@ def classify(span: str) -> list[tuple[str, str]]:
         return out
     if s.endswith("()"):
         s = s[:-2]
-    m = PATH_WITH_LINES.match(s)
-    if m:
-        s = m.group(1)
     m = PATH_WITH_SYMBOL.match(s)
     if m and looks_like_path(m.group(1)):
         return [("path", m.group(1))] + classify(m.group(2))

@@ -6,10 +6,10 @@ Files the guide cannot land itself (this repository has no write access to `smg-
 |---|---|
 | `AGENTS.md` | the orientation every coding agent gets without installing anything: the invariants stated nowhere upstream, the commands, what CI rejects, the plugin. Under 80 lines on purpose (Claude Code recommends keeping project instructions under 200 lines). |
 | `CLAUDE.md` | imports `AGENTS.md` with `@AGENTS.md`, so Claude Code and Codex read one file. Claude Code reads `AGENTS.md` on its own only when no `CLAUDE.md` exists, hence both. |
-| `module-docs/*.header` | five-line `//!` headers for `model_gateway/src/config/mod.rs`, `server.rs` and `app_context.rs`: the three entry files with no module doc, which is exactly where the guide's map has to repeat itself. |
+| `module-docs/*.header` | five-line `//!` headers for `model_gateway/src/config/mod.rs`, `server.rs` and `app_context.rs`: three entry files with no module doc, which is exactly where the guide's map has to repeat itself. |
 | `apply.sh` | copies the two files and prepends the headers (skips a file that already has a `//!` doc). |
 
-The command line left `main.rs` for `model_gateway/src/cli/`, whose files document themselves, so the draft header for `main.rs` is gone.
+The command line left `main.rs` for `model_gateway/src/cli/`, whose files document themselves, so the draft header for `main.rs` is gone. `main.rs` itself keeps no module doc: it only calls `smg::main_from_args`.
 
 Apply from a clean SMG branch:
 
