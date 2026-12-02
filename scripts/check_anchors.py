@@ -146,6 +146,9 @@ def classify(span: str) -> list[tuple[str, str]]:
             if external and tok.startswith("--"):
                 continue
             tok = tok.strip("\"'`()[]{}<>,;")
+            m = PATH_WITH_LINES.match(tok)   # `server.rs:1-10 config.rs`: a token with its lines is read as its path
+            if m:
+                tok = m.group(1)
             if looks_like_path(tok):
                 out.append(("path", tok))
             elif tok.startswith("--"):

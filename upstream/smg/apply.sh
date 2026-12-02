@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Apply the agent-orientation drafts to an SMG checkout: copy AGENTS.md and CLAUDE.md to the root
-# and prepend a `//!` header to the three entry files that have none. Idempotent: a file that
+# and prepend a `//!` header to three entry files that have none. Idempotent: a file that
 # already starts with `//!` is left alone. Review the diff before committing.
 #
 #   bash upstream/smg/apply.sh /path/to/smg
