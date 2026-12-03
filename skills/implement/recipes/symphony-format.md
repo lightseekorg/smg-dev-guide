@@ -51,7 +51,7 @@ Verify: `cargo test -p smg-symphony --test parser_tests`
 
 ### 4. Corpus rows
 
-File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a `("<recorded-slug>", GenerationPrompt::Plain | OpensTheThought | ModelDecides)` row and, when the family's template writes its own opener, a `MEASURED_OPENERS` entry. A new `Table` variant also needs its arm in the `known_differences` match of that file, recorded slug or not: the target does not build until the arm stands. Recordings come from `.github/workflows/bellwether-fixtures.yml`.
+File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a `("<recorded-slug>", GenerationPrompt::<variant>)` row in `MODELS` and, when the family's template writes its own opener, a `MEASURED_OPENERS` entry. The variant is what the family's template writes at the generation prompt: `Plain`, `OpensTheThought` and `ModelDecides` are three, and the whole list is the `GenerationPrompt` enum of that file, each variant with the templates it fits in its doc comment. A new `Table` variant also needs its arm in the `known_differences` match of that file, recorded slug or not: the target does not build until the arm stands. Recordings come from `.github/workflows/bellwether-fixtures.yml`.
 Verify: `cargo test -p smg-symphony --test bellwether_parse_fixtures`
 
 ### 5. Models table and docs
