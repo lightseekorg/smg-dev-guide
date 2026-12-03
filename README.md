@@ -1,13 +1,14 @@
 # SMG Dev Guide
 
-The agent-native development guide for the [Shepherd Model Gateway](https://github.com/smg-project/smg): seven skills that change what a coding agent **does** in the SMG repository, grounded in SMG's own code and history, and kept **verifiably in sync** with it by scripts.
+The agent-native development guide for the [Shepherd Model Gateway](https://github.com/smg-project/smg): eight skills that change what a coding agent **does** in the SMG repository, grounded in SMG's own code and history, and kept **verifiably in sync** with it by scripts.
 
 Works with **Claude Code** (as a plugin, with hooks and subagents), and with **Codex**, **Gemini CLI**, **Google Antigravity** and **Cursor** through the Agent Skills format. SMG's own CI installs this plugin into every automated PR review ([`claude-code-review.yml`](https://github.com/smg-project/smg/blob/main/.github/workflows/claude-code-review.yml)), and SMG's `REVIEW.md` asks reviewers to run `smg:review-pr`.
 
 | Skill | Use it to | First read |
 |---|---|---|
 | `smg:map` | orient: a **live** crate map read from the checkout, the eight invariants, the area table (path → recipe → review checklist) | 60 lines + the live map |
-| `smg:implement` | build: a detection table routes to one of **30 recipes**; every step has a file, a verify command and the silent trap; exemplar commits show the full file set a real change touched | 60 lines + a recipe (~100) |
+| `smg:implement` | build: a detection table routes to one of **34 recipes**; every step has a file, a verify command and the silent trap; exemplar commits show the full file set a real change touched | 60 lines + a recipe (~100) |
+| `smg:add-model` | add a model end to end: find what the engine released, record its reference rows in the conformance repository, give it the smallest Symphony form that reads it and a media family held to the engine's own processor by parity rows; four recipes walked in order | 45 lines + a recipe (~110) |
 | `smg:craft` | write it the way the maintainers do: vocabulary (sides, role, pool), performance discipline, interface design, structure, release notes and announcements; five evidence-backed references | 50 lines |
 | `smg:review-pr` | review: changed files map to per-subsystem checklists (with anti-patterns); error handling, testing and craft always apply; REVIEW.md markers with `file:line` | 70 lines + matched checklists |
 | `smg:contribute` | ship: the whole pre-PR gate as **one command** (`scripts/gate.sh`), clippy and tests scoped to the crates the diff touches, that also prints the CI lanes a diff triggers and checks vocabulary | 55 lines |
@@ -85,7 +86,7 @@ Skills reference `${CLAUDE_PLUGIN_ROOT}/scripts/...`. Elsewhere, run the same sc
 
 ## Recipes (`skills/implement/recipes/`)
 
-config-plumbing · routing-policy · grand-central-stage · policy-spec-field · symphony-format (new model support) · tool-parser, reasoning-parser (legacy lane) · tokenizer · bindings-update · http-endpoint · protocols-profile · discovery-provider · discovery-feature · grpc-backend · zmq-backend · engine-servicer · storage-backend · wasm-plugin · auth-feature · observability-feature · mesh-feature · mcp-feature · kv-index-feature · multimodal-feature · provider-api · scheduler-feature · tenancy-feature · rate-limit-feature · e2e-lane · unit-test
+config-plumbing · routing-policy · grand-central-stage · policy-spec-field · symphony-format (a new format table) · model-releases, model-conformance, model-symphony, model-media (a new model end to end; `smg:add-model` walks them) · tool-parser, reasoning-parser (legacy lane) · tokenizer · bindings-update · http-endpoint · protocols-profile · discovery-provider · discovery-feature · grpc-backend · zmq-backend · engine-servicer · storage-backend · wasm-plugin · auth-feature · observability-feature · mesh-feature · mcp-feature · kv-index-feature · multimodal-feature · provider-api · scheduler-feature · tenancy-feature · rate-limit-feature · e2e-lane · unit-test
 
 One shape for all: front matter (`verified`, `level`, `watch`, `exemplars`), a four-line context, Inputs, numbered Steps (`File` · `Do` · `Verify` · `Trap`), Rules. `scripts/lint_guide.py` enforces it.
 
@@ -116,7 +117,7 @@ One shape for all: front matter (`verified`, `level`, `watch`, `exemplars`), a f
 
 ```
 skills/                    map (+reference.md) · implement (+recipes/) · craft (+writing, performance, interface, structure, release-notes)
-                           review-pr (+checklists/) · contribute · sync · learn
+                           review-pr (+checklists/) · contribute · sync · learn · add-model (walks four recipes of implement)
 data/                      subsystems.json · rules.json · vocabulary.json
 scripts/                   gate.sh · crate_scope.py · map_live.sh · lanes.py · check_anchors.py · check_coverage.py · check_vocabulary.py
                            upstream_digest.sh · render.py · lint_guide.py · rules.py · lib/ · hooks/ · tests/

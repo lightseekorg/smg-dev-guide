@@ -40,24 +40,24 @@ Trap: a wrong terminal classifies calls as content without any error; take marke
 
 ### 2. Register
 
-File: `crates/symphony/src/formats/registry.rs` — Do: a row in the `tables!` macro (`Variant => "<family>", <family>;`), which spells the variant, the operator-facing name and the builder once. File: `src/formats/mod.rs` — Do: `pub mod` + `pub use`. File: `src/formats/groups.json` — Do: one line per checkpoint group, `{"model": "org/Primary", "also": [...], "table": "<family>", "opener": ..., "after": ...}`; the build script compiles it into `GROUPS`.
+File: `crates/symphony/src/formats/registry.rs` — Do: a row in the `tables!` macro (`Variant => "<family>", <family>;`), which spells the variant, the operator-facing name and the builder once; the builder also joins the import list above the macro. File: `src/formats/mod.rs` — Do: `pub mod` + `pub use`. File: `src/formats/groups.json` — Do: one line per checkpoint group, `{"model": "org/Primary", "also": [...], "table": "<family>", "opener": ..., "after": ...}`, at its place in bellwether's slug order (the head comment of `crates/symphony/build.rs`) and never at the end; the build script compiles it into `GROUPS`.
 Verify: `cargo test -p smg-symphony registry`
 Trap: without a `groups.json` line `formats::for_model` never returns the table and the model keeps the legacy parsers. The lookup matches the repository name exactly, so a quantized or renamed checkpoint (`Qwen3-8B-FP8`) needs an `also` entry.
 
 ### 3. Contract subject and robustness
 
-File: `crates/symphony/tests/parser/contract.rs` — Do: a `Subject { name, new, outputs, table: Some(Table::<Family>) }` with a handful of outputs in the family's syntax; `every_registry_table_has_a_subject` refuses a table without one. `tests/parser/robustness.rs` picks the table up on its own.
+File: `crates/symphony/tests/parser/contract.rs` — Do: a `Subject { name, new, outputs, table: Some(Table::<Family>) }` with a handful of outputs in the family's syntax; `every_registry_table_has_a_subject` refuses a table without one. `tests/parser/robustness.rs` picks the table up on its own. A call the template writes with no arguments joins `CALLS_WITHOUT_ARGUMENTS` of `contract.rs`, under the subject's name.
 Verify: `cargo test -p smg-symphony --test parser_tests`
 
 ### 4. Corpus rows
 
-File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a `("<recorded-slug>", GenerationPrompt::Plain | OpensTheThought | ModelDecides)` row and, when the family's template writes its own opener, a `MEASURED_OPENERS` entry. Recordings come from `.github/workflows/bellwether-fixtures.yml`.
+File: `crates/symphony/tests/bellwether_parse_fixtures.rs` — Do: a `("<recorded-slug>", GenerationPrompt::<variant>)` row in `MODELS` and, when the family's template writes its own opener, a `MEASURED_OPENERS` entry. The variant is what the family's template writes at the generation prompt: `Plain`, `OpensTheThought` and `ModelDecides` are three, and the whole list is the `GenerationPrompt` enum of that file, each variant with the templates it fits in its doc comment. A new `Table` variant also needs its arm in the `known_differences` match of that file, recorded slug or not: the target does not build until the arm stands. Recordings come from `.github/workflows/bellwether-fixtures.yml`.
 Verify: `cargo test -p smg-symphony --test bellwether_parse_fixtures`
 
 ### 5. Models table and docs
 
-File: `crates/symphony/tests/readme.rs` — Do: a `Group { .. }` row in `GROUPS` for the group (slug, model, variants, release, table, status); then `SYMPHONY_WRITE_README=1 cargo test -p smg-symphony --test readme` regenerates `crates/symphony/README.md`. File: `crates/symphony/docs/tables.md` — Do: a section on what the table decides beyond the others and what it leaves open.
-Verify: `cargo test -p smg-symphony --test readme` (a stale table fails)
+File: `crates/symphony/README.md` — Do: by hand, a row for the group in the models table between its two markers (release day, slug, model, other names, table, recorded cases, status, what SMG takes today; newest first, then by slug), and the new function in the `formats::*` row; `crates/symphony/tests/readme.rs` reads the table and holds it to the registry. File: `crates/symphony/docs/tables.md` — Do: a section on what the table decides beyond the others and what it leaves open.
+Verify: `cargo test -p smg-symphony --test readme` (a table that differs from the registry fails)
 
 ### 6. Legacy names the table answers to
 

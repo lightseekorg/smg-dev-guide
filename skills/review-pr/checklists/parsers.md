@@ -1,7 +1,7 @@
 # Checklist: parsers (Symphony, legacy) and tokenizer
 
 Symphony (`crates/symphony`, the default):
-- [ ] A new table has its `tables!` row in `formats/registry.rs`, module + re-export in `formats/mod.rs`, its groups in `formats/groups.json`, a `Group` row in `tests/readme.rs`, a `Subject` in `tests/parser/contract.rs`, rows in `tests/bellwether_parse_fixtures.rs`, a section in `docs/tables.md`, and the README regenerated (`SYMPHONY_WRITE_README=1 cargo test -p smg-symphony --test readme`).
+- [ ] A new table has its `tables!` row in `formats/registry.rs`, module + re-export in `formats/mod.rs`, its groups in `formats/groups.json`, a row of the README's models table (edited by hand; `tests/readme.rs` holds it to the registry), a `Subject` in `tests/parser/contract.rs`, rows in `tests/bellwether_parse_fixtures.rs` and a section in `docs/tables.md`.
 - [ ] A table that takes a legacy parser name updates `model_gateway/src/routers/grpc/utils/aliases.rs` (`ALIASES` / `UNANSWERED`).
 - [ ] Every byte lands in exactly one event; malformed regions come back whole with a `MalformedReason`.
 
